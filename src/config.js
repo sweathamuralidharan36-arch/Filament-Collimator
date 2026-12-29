@@ -32,30 +32,74 @@
       SPAWN_MARGIN: 64
     }),
 
+    RAY: Object.freeze({
+      MAX_BOUNCES: 6,
+      MAX_LENGTH: 1800,
+      PARTICLE_SPEED: 520,
+      PARTICLE_LIFE: 0.45
+    }),
+
     LEVELS: Object.freeze([
       Object.freeze({
         id: 1,
         name: 'Sector 01: Calibration Bay',
-        description: 'Steady drift speed and larger target nodes for optical alignment.',
-        nodeCount: 6,
-        driftSpeed: 42,
-        scoreValue: 10
+        description: 'Single-bounce angled bumper alignment into twin glass anodes.',
+        scoreValue: 25,
+        collimator: { x: 220, y: 360, angle: 0 },
+        bumpers: [
+          { x1: 640, y1: 120, x2: 780, y2: 260 },
+          { x1: 640, y1: 600, x2: 780, y2: 460 }
+        ],
+        apertures: [
+          { x: 460, y: 360, radius: 34, angle: 0 }
+        ],
+        anodes: [
+          { x: 1020, y: 220, radius: 26 },
+          { x: 1020, y: 500, radius: 26 }
+        ]
       }),
       Object.freeze({
         id: 2,
         name: 'Sector 02: Resonance Array',
-        description: 'Increased node density and faster vacuum chamber currents.',
-        nodeCount: 8,
-        driftSpeed: 68,
-        scoreValue: 15
+        description: 'Multi-bumper optical routing through dual target apertures.',
+        scoreValue: 40,
+        collimator: { x: 180, y: 540, angle: -0.4 },
+        bumpers: [
+          { x1: 420, y1: 160, x2: 580, y2: 120 },
+          { x1: 860, y1: 160, x2: 960, y2: 300 },
+          { x1: 520, y1: 580, x2: 680, y2: 520 }
+        ],
+        apertures: [
+          { x: 490, y: 310, radius: 30, angle: -0.7 },
+          { x: 760, y: 250, radius: 30, angle: 0.2 }
+        ],
+        anodes: [
+          { x: 1060, y: 460, radius: 24 },
+          { x: 300, y: 200, radius: 24 }
+        ]
       }),
       Object.freeze({
         id: 3,
         name: 'Sector 03: High-Vacuum Core',
-        description: 'Rapidly drifting filaments for maximum collimator precision.',
-        nodeCount: 10,
-        driftSpeed: 96,
-        scoreValue: 25
+        description: 'Precisionricochet chamber with three glass anodes and tight apertures.',
+        scoreValue: 60,
+        collimator: { x: 170, y: 360, angle: 0 },
+        bumpers: [
+          { x1: 460, y1: 110, x2: 620, y2: 190 },
+          { x1: 460, y1: 610, x2: 620, y2: 530 },
+          { x1: 860, y1: 250, x2: 940, y2: 470 },
+          { x1: 690, y1: 310, x2: 690, y2: 410 }
+        ],
+        apertures: [
+          { x: 360, y: 260, radius: 26, angle: -0.4 },
+          { x: 360, y: 460, radius: 26, angle: 0.4 },
+          { x: 800, y: 170, radius: 26, angle: 0 }
+        ],
+        anodes: [
+          { x: 1090, y: 180, radius: 22 },
+          { x: 1090, y: 360, radius: 22 },
+          { x: 1090, y: 540, radius: 22 }
+        ]
       })
     ]),
 

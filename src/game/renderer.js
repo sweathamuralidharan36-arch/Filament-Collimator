@@ -143,41 +143,181 @@
       ctx.restore();
     }
 
-    function drawFilaments(player, nodes) {
-      ctx.save();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = colors.BEAM;
-      for (var i = 0; i < nodes.length; i += 1) {
-        var node = nodes[i];
-        var dist = Math.hypot(node.x - player.x, node.y - player.y);
-        if (dist < 280) {
-          ctx.globalAlpha = (1 - dist / 280) * 0.7;
-          ctx.beginPath();
-          ctx.moveTo(player.x, player.y);
-          ctx.lineTo(node.x, node.y);
-          ctx.stroke();
-        }
+    function drawBumperWalls(bumpers) {
+      for (var i = 0; i < bumpers.length; i += 1) {
+        var b = bumpers[i];
+        var angle = Math.atan2(b.y2 - b.y1, b.x2 - b.x1);
+
+        ctx.save();
+        ctx.translate(b.x1, b.y1);
+        ctx.rotate(angle);
+
+        // Machined tungsten-steel backing bar
+        ctx.fillStyle = '#1b2430';
+        ctx.strokeStyle = '#53687e';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(0, -6, b.length, 12, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Reflective mirror edge
+        ctx.beginPath();
+        ctx.moveTo(4, 0);
+        ctx.lineTo(b.length - 4, 0);
+        ctx.strokeStyle = b.flash > 0.05 ? '#ffffff' : '#7adcf7';
+        ctx.lineWidth = 2.5 + b.flash * 2.5;
+        ctx.stroke();
+
+        // Mounting bolts
+        ctx.fillStyle = '#8fa4ba';
+        ctx.beginPath();
+        ctx.arc(8, 0, 2.2, 0, Math.PI * 2);
+        ctx.arc(b.length - 8, 0, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
       }
-      ctx.restore();
     }
 
-    function drawNodes(nodes, elapsed) {
-      for (var i = 0; i < nodes.length; i += 1) {
-        var node = nodes[i];
-        var r = node.radius + Math.sin(elapsed * 3.2 + node.phase) * 1.4;
+    function drawTargetApertures(apertures, elapsed) {
+      for (var i = 0; i < apertures.length; i += 1) {
+        var ap = apertures[i];
+        ctx.save();
+        ctx.translate(ap.x, ap.y);
 
-        // Soft outer halo
+        // Outer energized halo
+        if (ap.glow > 0.02) {
+          ctx.beginPath();
+          ctx.arc(0, 0, ap.radius * 1.45, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(77, 212, 247, ' + (0.24 * ap.glow).toFixed(3) + ')';
+          ctx.fill();
+        }
+
+        // Outer machined ring
         ctx.beginPath();
-        ctx.arc(node.x, node.y, r * 1.75, 0, Math.PI * 2);
-        ctx.fillStyle = colors.NODE_GLOW;
+        ctx.arc(0, 0, ap.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = ap.glow > 0.4 ? '#7ce8ff' : '#4a5d73';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Segmented iris blades
+        ctx.rotate(ap.angle + elapsed * 0.25);
+        ctx.strokeStyle = 'rgba(148, 179, 214, 0.55)';
+        ctx.lineWidth = 1.5;
+        for (var s = 0; s < 6; s += 1) {
+          var a = (s * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (ap.radius * 0.55), Math.sin(a) * (ap.radius * 0.55));
+          ctx.lineTo(Math.cos(a + 0.35) * ap.radius, Math.sin(a + 0.35) * ap.radius);
+          ctx.stroke();
+        }
+
+        // Inner alignment ring
+        ctx.beginPath();
+        ctx.arc(0, 0, ap.radius * 0.45, 0, Math.PI * 2);
+        ctx.strokeStyle = ap.glow > 0.4 ? '#ffd27d' : 'rgba(77, 212, 247, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    function drawGlassAnodes(anodes, elapsed) {
+      for (var i = 0; i < anodes.length; i += 1) {
+        var anode = anodes[i];
+        var r = anode.radius;
+
+        ctx.save();
+        ctx.translate(anode.x, anode.y);
+
+        // Amber plasma glow when charging/lit
+        if (anode.charge > 0.02 || anode.lit) {
+          var glowAlpha = Math.max(0.18, anode.charge * 0.45);
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 210, 125, ' + glowAlpha.toFixed(3) + ')';
+          ctx.fill();
+        }
+
+        // Borosilicate glass envelope
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(20, 32, 48, 0.72)';
+        ctx.fill();
+        ctx.strokeStyle = anode.scored ? '#ffd27d' : 'rgba(150, 200, 240, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Glass specular highlight arc
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.82, -Math.PI * 0.8, -Math.PI * 0.25);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Internal helical electrode filament
+        var coreR = 5 + anode.charge * 5 + Math.sin(elapsed * 5 + i) * 0.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+        ctx.fillStyle = anode.charge > 0.15 ? '#ffd27d' : '#53687e';
         ctx.fill();
 
-        // Core node
+        // Charge progress arc
+        if (anode.charge > 0.01) {
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * anode.charge);
+          ctx.strokeStyle = '#ffd27d';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    function drawParticleRays(raySegments, rayParticles) {
+      if (!raySegments || raySegments.length === 0) {
+        return;
+      }
+
+      ctx.save();
+      ctx.lineCap = 'round';
+
+      // Outer cyan bloom pass
+      ctx.beginPath();
+      for (var i = 0; i < raySegments.length; i += 1) {
+        var seg = raySegments[i];
+        ctx.moveTo(seg.x1, seg.y1);
+        ctx.lineTo(seg.x2, seg.y2);
+      }
+      ctx.strokeStyle = 'rgba(77, 212, 247, 0.24)';
+      ctx.lineWidth = 12;
+      ctx.stroke();
+
+      // Mid plasma pass
+      ctx.strokeStyle = 'rgba(124, 232, 255, 0.65)';
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+
+      // Bright white-cyan core pass
+      ctx.strokeStyle = '#e8fbff';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Streaming glowing particles
+      for (var j = 0; j < rayParticles.length; j += 1) {
+        var p = rayParticles[j];
+        var alpha = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = alpha;
         ctx.beginPath();
-        ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = colors.NODE_FILL;
+        ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
         ctx.fill();
       }
+
+      ctx.restore();
     }
 
     function drawPulses(pulses) {
@@ -187,50 +327,57 @@
         ctx.globalAlpha = Math.max(0, p.alpha);
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = colors.PLAYER_RING;
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffd27d';
+        ctx.lineWidth = 2.5;
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    function drawPlayer(player) {
-      var glowRadius = player.radius * (1.9 + Math.sin(player.pulse) * 0.15);
+    function drawTungstenCollimator(collimator) {
+      var glowRadius = collimator.radius * (1.85 + Math.sin(collimator.pulse) * 0.12);
 
       ctx.beginPath();
-      ctx.arc(player.x, player.y, glowRadius, 0, Math.PI * 2);
+      ctx.arc(collimator.x, collimator.y, glowRadius, 0, Math.PI * 2);
       ctx.fillStyle = colors.PLAYER_GLOW;
       ctx.fill();
 
-      // Rotating collimator ring
       ctx.save();
-      ctx.translate(player.x, player.y);
-      ctx.rotate(player.angle);
+      ctx.translate(collimator.x, collimator.y);
+      ctx.rotate(collimator.angle);
 
+      // Tungsten housing body
+      ctx.fillStyle = '#1b2430';
+      ctx.strokeStyle = '#7389a1';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
-      ctx.strokeStyle = colors.PLAYER_RING;
+      ctx.arc(0, 0, collimator.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Copper cooling collar
+      ctx.beginPath();
+      ctx.arc(0, 0, collimator.radius * 0.68, 0, Math.PI * 2);
+      ctx.strokeStyle = '#c88349';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // Directional ticks
+      // Focusing nozzle
+      ctx.fillStyle = '#2a3748';
+      ctx.strokeStyle = colors.PLAYER_RING;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      for (var i = 0; i < 4; i += 1) {
-        var a = (i * Math.PI) / 2;
-        ctx.moveTo(Math.cos(a) * (player.radius - 4), Math.sin(a) * (player.radius - 4));
-        ctx.lineTo(Math.cos(a) * (player.radius + 7), Math.sin(a) * (player.radius + 7));
-      }
-      ctx.strokeStyle = colors.PLAYER_CORE;
-      ctx.lineWidth = 2;
+      ctx.roundRect(collimator.radius - 4, -7, 14, 14, 3);
+      ctx.fill();
       ctx.stroke();
 
-      ctx.restore();
-
-      // Center core
+      // Center glowing filament core
       ctx.beginPath();
-      ctx.arc(player.x, player.y, 5, 0, Math.PI * 2);
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
       ctx.fillStyle = colors.PLAYER_CORE;
       ctx.fill();
+
+      ctx.restore();
     }
 
     function drawWatermark(stateName) {
@@ -249,10 +396,12 @@
     function render(snapshot) {
       canvasManager.beginFrame();
       drawBackground(snapshot.state);
-      drawFilaments(snapshot.player, snapshot.nodes);
+      drawBumperWalls(snapshot.bumpers);
+      drawTargetApertures(snapshot.apertures, snapshot.elapsed);
+      drawParticleRays(snapshot.raySegments, snapshot.rayParticles);
       drawPulses(snapshot.pulses);
-      drawNodes(snapshot.nodes, snapshot.elapsed);
-      drawPlayer(snapshot.player);
+      drawGlassAnodes(snapshot.anodes, snapshot.elapsed);
+      drawTungstenCollimator(snapshot.collimator);
       drawWatermark(snapshot.state);
     }
 

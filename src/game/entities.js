@@ -1,51 +1,68 @@
 (function (Game) {
   'use strict';
 
-  /**
-   * Factory helpers for starter game entities.
-   * Replace or extend these with your own domain objects.
-   */
-  function createPlayer(config) {
+  function createCollimator(x, y, angle, config) {
     return {
-      x: config.WORLD_WIDTH / 2,
-      y: config.WORLD_HEIGHT / 2,
+      x: x,
+      y: y,
       vx: 0,
       vy: 0,
-      radius: config.PLAYER.RADIUS,
-      angle: 0,
+      radius: config.PLAYER.RADIUS + 4,
+      angle: angle || 0,
       pulse: 0
     };
   }
 
-  function createNode(config, existingPlayer, driftSpeed) {
-    var margin = config.NODES.SPAWN_MARGIN;
-    var minR = config.NODES.MIN_RADIUS;
-    var maxR = config.NODES.MAX_RADIUS;
-    var radius = minR + Math.random() * (maxR - minR);
-    var x = margin + Math.random() * (config.WORLD_WIDTH - margin * 2);
-    var y = margin + Math.random() * (config.WORLD_HEIGHT - margin * 2);
+  function createBumperWall(x1, y1, x2, y2) {
+    var dx = x2 - x1;
+    var dy = y2 - y1;
+    var len = Math.hypot(dx, dy) || 1;
+    // Unit normal perpendicular to segment
+    var nx = -dy / len;
+    var ny = dx / len;
+    return {
+      x1: x1,
+      y1: y1,
+      x2: x2,
+      y2: y2,
+      nx: nx,
+      ny: ny,
+      length: len,
+      flash: 0
+    };
+  }
 
-    // Keep newly spawned nodes slightly away from the player
-    if (existingPlayer) {
-      var dx = x - existingPlayer.x;
-      var dy = y - existingPlayer.y;
-      var dist = Math.hypot(dx, dy);
-      if (dist < 110) {
-        x = (x + config.WORLD_WIDTH * 0.4) % (config.WORLD_WIDTH - margin * 2) + margin;
-      }
-    }
-
-    var heading = Math.random() * Math.PI * 2;
-    var baseSpeed = typeof driftSpeed === 'number' ? driftSpeed : config.NODES.DRIFT_SPEED;
-    var speed = baseSpeed * (0.6 + Math.random() * 0.8);
-
+  function createTargetAperture(x, y, radius, angle) {
     return {
       x: x,
       y: y,
-      vx: Math.cos(heading) * speed,
-      vy: Math.sin(heading) * speed,
-      radius: radius,
-      phase: Math.random() * Math.PI * 2
+      radius: radius || 30,
+      angle: angle || 0,
+      energized: false,
+      glow: 0
+    };
+  }
+
+  function createGlassAnode(x, y, radius) {
+    return {
+      x: x,
+      y: y,
+      radius: radius || 24,
+      charge: 0,
+      lit: false,
+      scored: false
+    };
+  }
+
+  function createRayParticle(x, y, vx, vy, life, color) {
+    return {
+      x: x,
+      y: y,
+      vx: vx,
+      vy: vy,
+      life: life,
+      maxLife: life,
+      color: color || '#7ce8ff'
     };
   }
 
@@ -55,13 +72,16 @@
       y: y,
       radius: startRadius,
       alpha: 0.85,
-      growth: 130
+      growth: 140
     };
   }
 
   Game.entities = {
-    createPlayer: createPlayer,
-    createNode: createNode,
+    createCollimator: createCollimator,
+    createBumperWall: createBumperWall,
+    createTargetAperture: createTargetAperture,
+    createGlassAnode: createGlassAnode,
+    createRayParticle: createRayParticle,
     createPulseRing: createPulseRing
   };
 })(window.Game = window.Game || {});

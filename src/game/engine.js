@@ -25,8 +25,12 @@
     var selectedLevelIndex = 0;
     var menuView = 'main'; // 'main' | 'levels' | 'instructions'
 
-    var player = Game.entities.createPlayer(config);
-    var nodes = [];
+    var collimator = Game.entities.createCollimator(220, 360, 0, config);
+    var bumpers = [];
+    var apertures = [];
+    var anodes = [];
+    var raySegments = [];
+    var rayParticles = [];
     var pulses = [];
     var score = 0;
     var elapsed = 0;
@@ -40,19 +44,28 @@
 
     function resetWorld() {
       var level = getActiveLevel();
-      player = Game.entities.createPlayer(config);
-      nodes = [];
+      var colCfg = level.collimator || { x: 220, y: 360, angle: 0 };
+      collimator = Game.entities.createCollimator(colCfg.x, colCfg.y, colCfg.angle, config);
+      bumpers = (level.bumpers || []).map(function (b) {
+        return Game.entities.createBumperWall(b.x1, b.y1, b.x2, b.y2);
+      });
+      apertures = (level.apertures || []).map(function (a) {
+        return Game.entities.createTargetAperture(a.x, a.y, a.radius, a.angle);
+      });
+      anodes = (level.anodes || []).map(function (n) {
+        return Game.entities.createGlassAnode(n.x, n.y, n.radius);
+      });
+      raySegments = [];
+      rayParticles = [];
       pulses = [];
       score = 0;
       elapsed = 0;
       lastHudSecond = -1;
       lastHudScore = -1;
 
-      for (var i = 0; i < level.nodeCount; i += 1) {
-        nodes.push(Game.entities.createNode(config, player, level.driftSpeed));
-      }
       elements.hudLevel.textContent = (level.id < 10 ? '0' : '') + level.id;
       elements.menuLevelBadge.textContent = level.name;
+      traceParticleRays(0);
       syncHud(true);
     }
 
@@ -167,75 +180,247 @@
       elements.overlayError.classList.remove('hidden');
     }
 
+    function intersectRaySegment(ox, oy, dx, dy, x1, y1, x2, y2) {
+      var sx = x2 - x1;
+      var sy = y2 - y1;
+      var denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-6) {
+        return null;
+      }
+      var qpx = x1 - ox;
+      var qpy = y1 - oy;
+      var t = (qpx * sy - qpy * sx) / denom;
+      var u = (qpx * dy - qpy * dx) / denom;
+      if (t > 0.5 && u >= 0 && u <= 1) {
+        return { t: t, x: ox + dx * t, y: oy + dy * t };
+      }
+      return null;
+    }
+
+    function intersectRayCircle(ox, oy, dx, dy, cx, cy, r) {
+      var fx = ox - cx;
+      var fy = oy - cy;
+      var b = 2 * (fx * dx + fy * dy);
+      var c = fx * fx + fy * fy - r * r;
+      var disc = b * b - 4 * c;
+      if (disc < 0) {
+        return null;
+      }
+      var sqrtDisc = Math.sqrt(disc);
+      var t1 = (-b - sqrtDisc) / 2;
+      if (t1 > 0.5) {
+        return { t: t1, x: ox + dx * t1, y: oy + dy * t1 };
+      }
+      return null;
+    }
+
+    function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+      var vx = x2 - x1;
+      var vy = y2 - y1;
+      var lenSq = vx * vx + vy * vy;
+      if (lenSq <= 1e-6) {
+        return Math.hypot(px - x1, py - y1);
+      }
+      var t = Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / lenSq));
+      return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
+    }
+
+    function traceParticleRays(dt) {
+      var w = config.WORLD_WIDTH;
+      var h = config.WORLD_HEIGHT;
+      var maxBounces = (config.RAY && config.RAY.MAX_BOUNCES) || 6;
+      var maxLen = (config.RAY && config.RAY.MAX_LENGTH) || 1800;
+
+      raySegments = [];
+      for (var a = 0; a < apertures.length; a += 1) {
+        apertures[a].energized = false;
+      }
+      for (var n = 0; n < anodes.length; n += 1) {
+        anodes[n].lit = false;
+      }
+
+      var ox = collimator.x + Math.cos(collimator.angle) * (collimator.radius + 6);
+      var oy = collimator.y + Math.sin(collimator.angle) * (collimator.radius + 6);
+      var dx = Math.cos(collimator.angle);
+      var dy = Math.sin(collimator.angle);
+
+      for (var bounce = 0; bounce <= maxBounces; bounce += 1) {
+        var bestT = maxLen;
+        var hitType = 'none';
+        var hitBumper = null;
+        var hitAnode = null;
+        var hitX = ox + dx * maxLen;
+        var hitY = oy + dy * maxLen;
+
+        // Chamber bounds
+        if (dx > 1e-6) {
+          var txMax = (w - ox) / dx;
+          if (txMax > 0.5 && txMax < bestT) { bestT = txMax; hitX = w; hitY = oy + dy * txMax; hitType = 'wall'; }
+        } else if (dx < -1e-6) {
+          var txMin = (0 - ox) / dx;
+          if (txMin > 0.5 && txMin < bestT) { bestT = txMin; hitX = 0; hitY = oy + dy * txMin; hitType = 'wall'; }
+        }
+        if (dy > 1e-6) {
+          var tyMax = (h - oy) / dy;
+          if (tyMax > 0.5 && tyMax < bestT) { bestT = tyMax; hitX = ox + dx * tyMax; hitY = h; hitType = 'wall'; }
+        } else if (dy < -1e-6) {
+          var tyMin = (0 - oy) / dy;
+          if (tyMin > 0.5 && tyMin < bestT) { bestT = tyMin; hitX = ox + dx * tyMin; hitY = 0; hitType = 'wall'; }
+        }
+
+        // Angled bumper walls
+        for (var i = 0; i < bumpers.length; i += 1) {
+          var b = bumpers[i];
+          var bHit = intersectRaySegment(ox, oy, dx, dy, b.x1, b.y1, b.x2, b.y2);
+          if (bHit && bHit.t < bestT) {
+            bestT = bHit.t;
+            hitX = bHit.x;
+            hitY = bHit.y;
+            hitType = 'bumper';
+            hitBumper = b;
+            hitAnode = null;
+          }
+        }
+
+        // Glass anodes
+        for (var j = 0; j < anodes.length; j += 1) {
+          var anode = anodes[j];
+          var aHit = intersectRayCircle(ox, oy, dx, dy, anode.x, anode.y, anode.radius);
+          if (aHit && aHit.t < bestT) {
+            bestT = aHit.t;
+            hitX = aHit.x;
+            hitY = aHit.y;
+            hitType = 'anode';
+            hitAnode = anode;
+            hitBumper = null;
+          }
+        }
+
+        raySegments.push({ x1: ox, y1: oy, x2: hitX, y2: hitY });
+
+        // Check target apertures along this ray segment
+        for (var k = 0; k < apertures.length; k += 1) {
+          var ap = apertures[k];
+          if (pointToSegmentDist(ap.x, ap.y, ox, oy, hitX, hitY) <= ap.radius * 0.72) {
+            ap.energized = true;
+          }
+        }
+
+        // Spawn streaming ray particles
+        if (dt > 0 && rayParticles.length < 180) {
+          var pSpeed = (config.RAY && config.RAY.PARTICLE_SPEED) || 520;
+          var pLife = Math.min((config.RAY && config.RAY.PARTICLE_LIFE) || 0.45, bestT / pSpeed);
+          if (pLife > 0.04 && Math.random() < 0.75) {
+            var spawnOffset = Math.random() * Math.min(40, bestT * 0.25);
+            rayParticles.push(Game.entities.createRayParticle(
+              ox + dx * spawnOffset,
+              oy + dy * spawnOffset,
+              dx * pSpeed,
+              dy * pSpeed,
+              pLife,
+              '#9ef0ff'
+            ));
+          }
+        }
+
+        if (hitType === 'bumper' && hitBumper) {
+          hitBumper.flash = 1;
+          var dot = dx * hitBumper.nx + dy * hitBumper.ny;
+          dx = dx - 2 * dot * hitBumper.nx;
+          dy = dy - 2 * dot * hitBumper.ny;
+          var len = Math.hypot(dx, dy) || 1;
+          dx /= len;
+          dy /= len;
+          ox = hitX + dx * 1.5;
+          oy = hitY + dy * 1.5;
+        } else if (hitType === 'anode' && hitAnode) {
+          hitAnode.lit = true;
+          break;
+        } else {
+          break;
+        }
+      }
+    }
+
     function updateSimulation(dt) {
       var w = config.WORLD_WIDTH;
       var h = config.WORLD_HEIGHT;
       var move = input.getMoveVector();
 
-      // Move player via keyboard vector or smooth pointer follow
+      // Move tungsten collimator via keyboard
       if (move.active) {
         var targetVx = move.x * config.PLAYER.SPEED;
         var targetVy = move.y * config.PLAYER.SPEED;
         var blend = Math.min(1, config.PLAYER.ACCEL * dt);
-        player.vx += (targetVx - player.vx) * blend;
-        player.vy += (targetVy - player.vy) * blend;
-        player.x += player.vx * dt;
-        player.y += player.vy * dt;
-      } else if (input.pointer.active) {
-        var dx = input.pointer.x - player.x;
-        var dy = input.pointer.y - player.y;
-        var follow = Math.min(1, config.PLAYER.POINTER_FOLLOW * dt);
-        player.vx = (dx * follow) / dt;
-        player.vy = (dy * follow) / dt;
-        player.x += dx * follow;
-        player.y += dy * follow;
+        collimator.vx += (targetVx - collimator.vx) * blend;
+        collimator.vy += (targetVy - collimator.vy) * blend;
       } else {
         var damp = Math.max(0, 1 - 10 * dt);
-        player.vx *= damp;
-        player.vy *= damp;
-        player.x += player.vx * dt;
-        player.y += player.vy * dt;
+        collimator.vx *= damp;
+        collimator.vy *= damp;
       }
 
-      // Clamp player to world bounds
-      var pad = player.radius + 6;
-      player.x = Math.max(pad, Math.min(w - pad, player.x));
-      player.y = Math.max(pad, Math.min(h - pad, player.y));
+      collimator.x += collimator.vx * dt;
+      collimator.y += collimator.vy * dt;
 
-      player.angle += dt * 0.9;
-      player.pulse += dt * 4.2;
+      var pad = collimator.radius + 10;
+      collimator.x = Math.max(pad, Math.min(w - pad, collimator.x));
+      collimator.y = Math.max(pad, Math.min(h - pad, collimator.y));
 
-      // Update drifting nodes & handle collection
-      for (var i = 0; i < nodes.length; i += 1) {
-        var node = nodes[i];
-        node.x += node.vx * dt;
-        node.y += node.vy * dt;
-
-        if (node.x - node.radius < 0) {
-          node.x = node.radius;
-          node.vx = Math.abs(node.vx);
-        } else if (node.x + node.radius > w) {
-          node.x = w - node.radius;
-          node.vx = -Math.abs(node.vx);
+      // Aim collimator toward pointer when active
+      if (input.pointer.active) {
+        var aimDx = input.pointer.x - collimator.x;
+        var aimDy = input.pointer.y - collimator.y;
+        if (Math.hypot(aimDx, aimDy) > 6) {
+          collimator.angle = Math.atan2(aimDy, aimDx);
         }
+      } else if (move.active) {
+        collimator.angle = Math.atan2(move.y, move.x);
+      }
 
-        if (node.y - node.radius < 0) {
-          node.y = node.radius;
-          node.vy = Math.abs(node.vy);
-        } else if (node.y + node.radius > h) {
-          node.y = h - node.radius;
-          node.vy = -Math.abs(node.vy);
+      collimator.pulse += dt * 4.5;
+
+      // Decay bumper hit flashes
+      for (var b = 0; b < bumpers.length; b += 1) {
+        if (bumpers[b].flash > 0) {
+          bumpers[b].flash = Math.max(0, bumpers[b].flash - dt * 4.5);
         }
+      }
 
-        if (state.is(STATES.PLAYING)) {
-          var dist = Math.hypot(node.x - player.x, node.y - player.y);
-          if (dist <= player.radius + node.radius + 4) {
-            var level = getActiveLevel();
+      traceParticleRays(dt);
+
+      // Smoothly animate aperture glow
+      for (var a = 0; a < apertures.length; a += 1) {
+        var ap = apertures[a];
+        var targetGlow = ap.energized ? 1 : 0;
+        ap.glow += (targetGlow - ap.glow) * Math.min(1, dt * 8);
+      }
+
+      // Charge glass anodes & award score
+      var level = getActiveLevel();
+      for (var n = 0; n < anodes.length; n += 1) {
+        var anode = anodes[n];
+        if (anode.lit) {
+          anode.charge = Math.min(1, anode.charge + dt * 1.4);
+          if (anode.charge >= 1 && !anode.scored) {
+            anode.scored = true;
             score += level.scoreValue;
             audio.playCollect();
-            pulses.push(Game.entities.createPulseRing(node.x, node.y, node.radius));
-            nodes[i] = Game.entities.createNode(config, player, level.driftSpeed);
+            pulses.push(Game.entities.createPulseRing(anode.x, anode.y, anode.radius));
           }
+        } else {
+          anode.charge = Math.max(0, anode.charge - dt * 0.5);
+        }
+      }
+
+      // Update streaming ray particles
+      for (var pIdx = rayParticles.length - 1; pIdx >= 0; pIdx -= 1) {
+        var rp = rayParticles[pIdx];
+        rp.x += rp.vx * dt;
+        rp.y += rp.vy * dt;
+        rp.life -= dt;
+        if (rp.life <= 0) {
+          rayParticles.splice(pIdx, 1);
         }
       }
 
@@ -256,27 +441,17 @@
         updateSimulation(dt);
         syncHud(false);
       } else if (state.is(STATES.MENU)) {
-        // Gentle idle background motion while on menu screen
         elapsed += dt * 0.6;
-        player.angle += dt * 0.35;
-        player.pulse += dt * 2.4;
-        for (var i = 0; i < nodes.length; i += 1) {
-          var node = nodes[i];
-          node.x += node.vx * dt * 0.55;
-          node.y += node.vy * dt * 0.55;
-          if (node.x - node.radius < 0) {
-            node.x = node.radius;
-            node.vx = Math.abs(node.vx);
-          } else if (node.x + node.radius > config.WORLD_WIDTH) {
-            node.x = config.WORLD_WIDTH - node.radius;
-            node.vx = -Math.abs(node.vx);
-          }
-          if (node.y - node.radius < 0) {
-            node.y = node.radius;
-            node.vy = Math.abs(node.vy);
-          } else if (node.y + node.radius > config.WORLD_HEIGHT) {
-            node.y = config.WORLD_HEIGHT - node.radius;
-            node.vy = -Math.abs(node.vy);
+        collimator.pulse += dt * 2.4;
+        collimator.angle = Math.sin(elapsed * 0.7) * 0.25;
+        traceParticleRays(dt * 0.5);
+        for (var pIdx = rayParticles.length - 1; pIdx >= 0; pIdx -= 1) {
+          var rp = rayParticles[pIdx];
+          rp.x += rp.vx * dt * 0.5;
+          rp.y += rp.vy * dt * 0.5;
+          rp.life -= dt * 0.5;
+          if (rp.life <= 0) {
+            rayParticles.splice(pIdx, 1);
           }
         }
       }
@@ -285,8 +460,12 @@
     function render() {
       renderer.render({
         state: state.get(),
-        player: player,
-        nodes: nodes,
+        collimator: collimator,
+        bumpers: bumpers,
+        apertures: apertures,
+        anodes: anodes,
+        raySegments: raySegments,
+        rayParticles: rayParticles,
         pulses: pulses,
         elapsed: elapsed
       });
