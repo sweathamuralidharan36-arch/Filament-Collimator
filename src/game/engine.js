@@ -89,7 +89,8 @@
       elements.overlayLevels.classList.toggle('hidden', !inMenu || menuView !== 'levels');
       elements.overlayInstructions.classList.toggle('hidden', !inMenu || menuView !== 'instructions');
       elements.overlayPaused.classList.toggle('hidden', currentState !== STATES.PAUSED);
-      elements.hud.classList.toggle('hidden', inMenu);
+      elements.overlayComplete.classList.toggle('hidden', currentState !== STATES.COMPLETE);
+      elements.hud.classList.toggle('hidden', inMenu || currentState === STATES.COMPLETE);
     }
 
     function syncSoundButtons(muted) {
@@ -650,6 +651,20 @@
         }
       }
 
+      // Check if all glass anodes in the sector are energized
+      if (anodes.length > 0 && state.is(STATES.PLAYING)) {
+        var allScored = true;
+        for (var sc = 0; sc < anodes.length; sc += 1) {
+          if (!anodes[sc].scored) {
+            allScored = false;
+            break;
+          }
+        }
+        if (allScored) {
+          completeLevel();
+        }
+      }
+
       // Update pulse effects
       for (var j = pulses.length - 1; j >= 0; j -= 1) {
         var p = pulses[j];
@@ -730,6 +745,28 @@
       startGame();
     }
 
+    function completeLevel() {
+      if (!state.is(STATES.PLAYING)) {
+        return;
+      }
+      var level = getActiveLevel();
+      input.clear();
+      audio.playComplete();
+      elements.completeLevelName.textContent = level.name;
+      elements.completeScore.textContent = String(score);
+      elements.completeTime.textContent = formatTime(elapsed);
+      elements.btnNextLevel.classList.toggle('hidden', selectedLevelIndex >= levels.length - 1);
+      state.set(STATES.COMPLETE);
+    }
+
+    function nextLevel() {
+      if (selectedLevelIndex < levels.length - 1) {
+        selectedLevelIndex += 1;
+        renderLevelList();
+      }
+      startGame();
+    }
+
     function returnToMenu() {
       menuView = 'main';
       resetWorld();
@@ -759,6 +796,8 @@
     function onResumeClick() { resumeGame(); }
     function onRestartClick() { restartGame(); }
     function onMenuClick() { returnToMenu(); }
+    function onNextLevelClick() { nextLevel(); }
+    function onReplayClick() { restartGame(); }
     function onReloadClick() { window.location.reload(); }
 
     elements.btnStart.addEventListener('click', onStartClick);
@@ -772,6 +811,9 @@
     elements.btnResume.addEventListener('click', onResumeClick);
     elements.btnRestart.addEventListener('click', onRestartClick);
     elements.btnMenu.addEventListener('click', onMenuClick);
+    elements.btnNextLevel.addEventListener('click', onNextLevelClick);
+    elements.btnReplay.addEventListener('click', onReplayClick);
+    elements.btnCompleteMenu.addEventListener('click', onMenuClick);
     elements.btnReload.addEventListener('click', onReloadClick);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
@@ -808,6 +850,9 @@
       elements.btnResume.removeEventListener('click', onResumeClick);
       elements.btnRestart.removeEventListener('click', onRestartClick);
       elements.btnMenu.removeEventListener('click', onMenuClick);
+      elements.btnNextLevel.removeEventListener('click', onNextLevelClick);
+      elements.btnReplay.removeEventListener('click', onReplayClick);
+      elements.btnCompleteMenu.removeEventListener('click', onMenuClick);
       elements.btnReload.removeEventListener('click', onReloadClick);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     }

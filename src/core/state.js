@@ -5,6 +5,7 @@
     MENU: 'menu',
     PLAYING: 'playing',
     PAUSED: 'paused',
+    COMPLETE: 'complete',
     GAMEOVER: 'gameover'
   });
 

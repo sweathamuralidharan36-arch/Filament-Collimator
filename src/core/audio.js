@@ -82,6 +82,10 @@
       playTone(420, 0.09, 'triangle', 0.05, 260);
     }
 
+    function playComplete() {
+      playTone(523.25, 0.14, 'sine', 0.08, 783.99);
+    }
+
     function isMuted() {
       return muted;
     }
@@ -127,7 +131,8 @@
       playClick: playClick,
       playStart: playStart,
       playCollect: playCollect,
-      playPause: playPause
+      playPause: playPause,
+      playComplete: playComplete
     };
   }
 

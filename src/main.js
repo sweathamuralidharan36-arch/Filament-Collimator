@@ -12,8 +12,12 @@
     overlayLevels: '#overlay-levels',
     overlayInstructions: '#overlay-instructions',
     overlayPaused: '#overlay-paused',
+    overlayComplete: '#overlay-complete',
     overlayError: '#overlay-error',
     errorMessage: '#error-message',
+    completeLevelName: '#complete-level-name',
+    completeScore: '#complete-score',
+    completeTime: '#complete-time',
     menuLevelBadge: '#menu-level-badge',
     levelList: '#level-list',
     btnStart: '#btn-start',
@@ -27,6 +31,9 @@
     btnResume: '#btn-resume',
     btnRestart: '#btn-restart',
     btnMenu: '#btn-menu',
+    btnNextLevel: '#btn-next-level',
+    btnReplay: '#btn-replay',
+    btnCompleteMenu: '#btn-complete-menu',
     btnReload: '#btn-reload'
   };
 

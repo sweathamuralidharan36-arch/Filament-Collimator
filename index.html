@@ -141,6 +141,23 @@
         </div>
       </section>
 
+      <!-- Level Complete Overlay -->
+      <section id="overlay-complete" class="overlay hidden" role="dialog" aria-labelledby="complete-title">
+        <div class="panel">
+          <p id="complete-level-name" class="eyebrow">Sector Complete</p>
+          <h2 id="complete-title" class="title title-sm">Alignment Complete</h2>
+          <p class="subtitle">
+            Score: <strong id="complete-score">0</strong> &middot;
+            Time: <strong id="complete-time">00:00</strong>
+          </p>
+          <div class="panel-actions">
+            <button id="btn-next-level" class="primary-btn" type="button">Next Level</button>
+            <button id="btn-replay" class="secondary-btn" type="button">Replay</button>
+            <button id="btn-complete-menu" class="secondary-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Error Fallback Overlay -->
       <section id="overlay-error" class="overlay hidden" role="alert">
         <div class="panel panel-error">
