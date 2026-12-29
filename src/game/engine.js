@@ -33,6 +33,7 @@
     var rayParticles = [];
     var pulses = [];
     var activeBumper = null;
+    var activeDrag = null; // { type: 'bumper-move' | 'bumper-rotate' | 'aperture-move' | 'collimator-move', target }
     var selectedBumperIndex = 0;
     var wasPointerDown = false;
     var score = 0;
@@ -518,30 +519,73 @@
       var px = input.pointer.x;
       var py = input.pointer.y;
       var isDown = input.pointer.isDown;
+      var w = config.WORLD_WIDTH;
+      var h = config.WORLD_HEIGHT;
 
       for (var i = 0; i < bumpers.length; i += 1) {
         bumpers[i].hovered = input.pointer.active && pointToSegmentDist(px, py, bumpers[i].x1, bumpers[i].y1, bumpers[i].x2, bumpers[i].y2) <= 22;
       }
 
       if (isDown && !wasPointerDown) {
+        activeDrag = null;
+        // 1. Check bumper walls (center = reposition, ends = rotate)
         for (var j = 0; j < bumpers.length; j += 1) {
           if (bumpers[j].hovered) {
+            selectedBumperIndex = j;
             activeBumper = bumpers[j];
             activeBumper.dragging = true;
+            var centerDist = Math.hypot(px - activeBumper.cx, py - activeBumper.cy);
+            activeDrag = {
+              type: centerDist <= 18 ? 'bumper-move' : 'bumper-rotate',
+              target: activeBumper
+            };
             audio.playClick();
             break;
           }
         }
-      } else if (!isDown && activeBumper) {
-        activeBumper.dragging = false;
-        activeBumper = null;
+        // 2. Check target openings (reposition)
+        if (!activeDrag) {
+          for (var a = 0; a < apertures.length; a += 1) {
+            if (Math.hypot(px - apertures[a].x, py - apertures[a].y) <= apertures[a].radius + 6) {
+              activeDrag = { type: 'aperture-move', target: apertures[a] };
+              audio.playClick();
+              break;
+            }
+          }
+        }
+        // 3. Check collimator body (reposition)
+        if (!activeDrag && Math.hypot(px - collimator.x, py - collimator.y) <= collimator.radius + 8) {
+          activeDrag = { type: 'collimator-move', target: collimator };
+          audio.playClick();
+        }
+      } else if (!isDown && activeDrag) {
+        if (activeBumper) {
+          activeBumper.dragging = false;
+          activeBumper = null;
+        }
+        activeDrag = null;
       }
 
-      if (activeBumper && isDown) {
-        var dx = px - activeBumper.cx;
-        var dy = py - activeBumper.cy;
-        if (Math.hypot(dx, dy) > 8) {
-          setBumperAngle(activeBumper, Math.atan2(dy, dx));
+      if (activeDrag && isDown) {
+        var tgt = activeDrag.target;
+        if (activeDrag.type === 'bumper-move') {
+          tgt.cx = Math.max(40, Math.min(w - 40, px));
+          tgt.cy = Math.max(40, Math.min(h - 40, py));
+          tgt.baseCx = tgt.cx;
+          tgt.baseCy = tgt.cy;
+          setBumperAngle(tgt, tgt.angle);
+        } else if (activeDrag.type === 'bumper-rotate') {
+          var dx = px - tgt.cx;
+          var dy = py - tgt.cy;
+          if (Math.hypot(dx, dy) > 8) {
+            setBumperAngle(tgt, Math.atan2(dy, dx));
+          }
+        } else if (activeDrag.type === 'aperture-move') {
+          tgt.x = Math.max(tgt.radius + 10, Math.min(w - tgt.radius - 10, px));
+          tgt.y = Math.max(tgt.radius + 10, Math.min(h - tgt.radius - 10, py));
+        } else if (activeDrag.type === 'collimator-move') {
+          tgt.x = Math.max(tgt.radius + 10, Math.min(w - tgt.radius - 10, px));
+          tgt.y = Math.max(tgt.radius + 10, Math.min(h - tgt.radius - 10, py));
         }
       }
 
@@ -583,8 +627,8 @@
         resolveCircleCircle(collimator, anodes[ca].x, anodes[ca].y, anodes[ca].radius);
       }
 
-      // Aim collimator toward pointer when active (unless adjusting a bumper)
-      if (!activeBumper && input.pointer.active) {
+      // Aim collimator toward pointer when active (unless dragging a component)
+      if (!activeDrag && input.pointer.active) {
         var aimDx = input.pointer.x - collimator.x;
         var aimDy = input.pointer.y - collimator.y;
         if (Math.hypot(aimDx, aimDy) > 6) {
