@@ -149,6 +149,15 @@
       elements.btnSoundHud.setAttribute('aria-pressed', pressed);
     }
 
+    function syncMusicButtons(enabled) {
+      var label = enabled ? 'Music: On' : 'Music: Off';
+      var pressed = String(enabled);
+      elements.btnMusicMenu.textContent = label;
+      elements.btnMusicMenu.setAttribute('aria-pressed', pressed);
+      elements.btnMusicHud.textContent = label;
+      elements.btnMusicHud.setAttribute('aria-pressed', pressed);
+    }
+
     function renderLevelList() {
       var list = elements.levelList;
       list.innerHTML = '';
@@ -881,6 +890,7 @@
       input.clear();
       loop.resetTimer();
       audio.playStart();
+      audio.updateMusicState();
       state.set(STATES.PLAYING);
       canvasManager.canvas.focus({ preventScroll: true });
     }
@@ -961,6 +971,7 @@
     function onInstructionsClick() { audio.playClick(); setMenuView('instructions'); }
     function onInstructionsBackClick() { audio.playClick(); setMenuView('main'); }
     function onSoundClick() { audio.toggleMute(); }
+    function onMusicClick() { audio.toggleMusic(); }
     function onPauseClick() { pauseGame(); }
     function onResumeClick() { resumeGame(); }
     function onRestartClick() { restartGame(); }
@@ -976,6 +987,8 @@
     elements.btnInstructionsBack.addEventListener('click', onInstructionsBackClick);
     elements.btnSoundMenu.addEventListener('click', onSoundClick);
     elements.btnSoundHud.addEventListener('click', onSoundClick);
+    elements.btnMusicMenu.addEventListener('click', onMusicClick);
+    elements.btnMusicHud.addEventListener('click', onMusicClick);
     elements.btnPause.addEventListener('click', onPauseClick);
     elements.btnResume.addEventListener('click', onResumeClick);
     elements.btnRestart.addEventListener('click', onRestartClick);
@@ -990,11 +1003,13 @@
 
     var unsubscribeState = state.onChange(syncOverlays);
     var unsubscribeAudio = audio.onChange(syncSoundButtons);
+    var unsubscribeMusic = audio.onMusicChange(syncMusicButtons);
 
     function start() {
       resetWorld();
       renderLevelList();
       syncSoundButtons(audio.isMuted());
+      syncMusicButtons(audio.isMusicEnabled());
       syncOverlays(state.get());
       render();
       loop.start();
@@ -1008,6 +1023,7 @@
       loop.stop();
       unsubscribeState();
       unsubscribeAudio();
+      unsubscribeMusic();
       input.destroy();
       canvasManager.destroy();
       elements.btnStart.removeEventListener('click', onStartClick);
@@ -1017,6 +1033,8 @@
       elements.btnInstructionsBack.removeEventListener('click', onInstructionsBackClick);
       elements.btnSoundMenu.removeEventListener('click', onSoundClick);
       elements.btnSoundHud.removeEventListener('click', onSoundClick);
+      elements.btnMusicMenu.removeEventListener('click', onMusicClick);
+      elements.btnMusicHud.removeEventListener('click', onMusicClick);
       elements.btnPause.removeEventListener('click', onPauseClick);
       elements.btnResume.removeEventListener('click', onResumeClick);
       elements.btnRestart.removeEventListener('click', onRestartClick);

@@ -32,6 +32,8 @@
     btnInstructionsBack: '#btn-instructions-back',
     btnSoundMenu: '#btn-sound-menu',
     btnSoundHud: '#btn-sound-hud',
+    btnMusicMenu: '#btn-music-menu',
+    btnMusicHud: '#btn-music-hud',
     btnPause: '#btn-pause',
     btnResume: '#btn-resume',
     btnRestart: '#btn-restart',

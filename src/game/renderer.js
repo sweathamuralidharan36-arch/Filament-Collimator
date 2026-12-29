@@ -348,16 +348,19 @@
         }
       }
 
-      // Smooth path-following particles with outer glow
+      // Smooth path-following particles with glowing trails
       for (var j = 0; j < rayParticles.length; j += 1) {
         var p = rayParticles[j];
         var alpha = Math.max(0, Math.min(1, p.alpha || 1));
+
+        // Glowing trail
         ctx.globalAlpha = alpha * 0.45;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 4.8, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 5.2, 0, Math.PI * 2);
         ctx.fillStyle = '#4dd4f7';
         ctx.fill();
 
+        // Bright core
         ctx.globalAlpha = alpha;
         ctx.beginPath();
         ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);

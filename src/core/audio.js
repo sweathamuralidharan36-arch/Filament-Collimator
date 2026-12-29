@@ -2,6 +2,7 @@
   'use strict';
 
   var STORAGE_KEY = 'filament_collimator_muted';
+  var MUSIC_STORAGE_KEY = 'filament_collimator_music';
 
   /**
    * Lightweight procedural Web Audio synthesizer for UI and gameplay cues.
@@ -12,12 +13,18 @@
     var AudioCtx = window.AudioContext || window.webkitAudioContext;
     var ctx = null;
     var muted = false;
+    var musicEnabled = false;
+    var musicOsc = null;
+    var musicGain = null;
     var listeners = [];
+    var musicListeners = [];
 
     try {
       muted = window.localStorage.getItem(STORAGE_KEY) === 'true';
+      musicEnabled = window.localStorage.getItem(MUSIC_STORAGE_KEY) !== 'false';
     } catch (_err) {
       muted = false;
+      musicEnabled = true;
     }
 
     function ensureContext() {
@@ -90,6 +97,31 @@
       return muted;
     }
 
+    function updateMusicState() {
+      var shouldPlay = musicEnabled && !muted;
+      if (!shouldPlay) {
+        if (musicGain && ctx) {
+          musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
+        }
+        return;
+      }
+      var audio = ensureContext();
+      if (!audio) {
+        return;
+      }
+      if (!musicOsc) {
+        musicOsc = audio.createOscillator();
+        musicGain = audio.createGain();
+        musicOsc.type = 'sine';
+        musicOsc.frequency.setValueAtTime(110, audio.currentTime);
+        musicGain.gain.setValueAtTime(0.0001, audio.currentTime);
+        musicOsc.connect(musicGain);
+        musicGain.connect(audio.destination);
+        musicOsc.start();
+      }
+      musicGain.gain.setTargetAtTime(0.025, audio.currentTime, 0.25);
+    }
+
     function setMuted(nextMuted) {
       muted = Boolean(nextMuted);
       try {
@@ -97,9 +129,41 @@
       } catch (_err) {
         // Ignore storage errors
       }
+      updateMusicState();
       for (var i = 0; i < listeners.length; i += 1) {
         listeners[i](muted);
       }
+    }
+
+    function isMusicEnabled() {
+      return musicEnabled;
+    }
+
+    function toggleMusic() {
+      musicEnabled = !musicEnabled;
+      try {
+        window.localStorage.setItem(MUSIC_STORAGE_KEY, String(musicEnabled));
+      } catch (_err) {
+        // Ignore storage errors
+      }
+      updateMusicState();
+      for (var i = 0; i < musicListeners.length; i += 1) {
+        musicListeners[i](musicEnabled);
+      }
+      return musicEnabled;
+    }
+
+    function onMusicChange(callback) {
+      if (typeof callback !== 'function') {
+        return function noop() {};
+      }
+      musicListeners.push(callback);
+      return function unsubscribe() {
+        var idx = musicListeners.indexOf(callback);
+        if (idx !== -1) {
+          musicListeners.splice(idx, 1);
+        }
+      };
     }
 
     function toggleMute() {
@@ -128,6 +192,10 @@
       setMuted: setMuted,
       toggleMute: toggleMute,
       onChange: onChange,
+      isMusicEnabled: isMusicEnabled,
+      toggleMusic: toggleMusic,
+      onMusicChange: onMusicChange,
+      updateMusicState: updateMusicState,
       playClick: playClick,
       playStart: playStart,
       playCollect: playCollect,
