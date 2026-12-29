@@ -675,6 +675,7 @@
     }
 
     function render() {
+      var level = getActiveLevel();
       renderer.render({
         state: state.get(),
         collimator: collimator,
@@ -684,6 +685,7 @@
         raySegments: raySegments,
         rayParticles: rayParticles,
         pulses: pulses,
+        guideText: level.guide || '',
         elapsed: elapsed
       });
     }

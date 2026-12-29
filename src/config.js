@@ -42,6 +42,23 @@
 
     LEVELS: Object.freeze([
       Object.freeze({
+        id: 0,
+        name: 'Tutorial: Alignment Basics',
+        description: 'Simple particle path, one adjustable bumper, and guided instructions.',
+        guide: 'Aim with Pointer or WASD · Drag the angled bumper to reflect rays into the Glass Anode · Wheel / Q-E to narrow beam',
+        scoreValue: 20,
+        collimator: { x: 200, y: 360, angle: 0 },
+        bumpers: [
+          { x1: 760, y1: 280, x2: 860, y2: 400 }
+        ],
+        apertures: [
+          { x: 520, y: 360, radius: 40, angle: 0 }
+        ],
+        anodes: [
+          { x: 1020, y: 200, radius: 28 }
+        ]
+      }),
+      Object.freeze({
         id: 1,
         name: 'Sector 01: Calibration Bay',
         description: 'Single-bounce angled bumper alignment into twin glass anodes.',

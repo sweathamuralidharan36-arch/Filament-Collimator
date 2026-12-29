@@ -456,6 +456,33 @@
       ctx.restore();
     }
 
+    function drawGuideBanner(guideText, stateName) {
+      if (!guideText || stateName !== Game.STATES.PLAYING) {
+        return;
+      }
+      ctx.save();
+      ctx.font = '500 13px system-ui, -apple-system, "Segoe UI", sans-serif';
+      var textWidth = ctx.measureText(guideText).width;
+      var boxW = Math.min(w - 40, textWidth + 36);
+      var boxH = 34;
+      var boxX = (w - boxW) / 2;
+      var boxY = h - 48;
+
+      ctx.fillStyle = 'rgba(10, 14, 20, 0.78)';
+      ctx.strokeStyle = 'rgba(77, 212, 247, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e8f1f8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(guideText, w / 2, boxY + boxH / 2);
+      ctx.restore();
+    }
+
     function render(snapshot) {
       canvasManager.beginFrame();
       drawBackground(snapshot.state);
@@ -465,6 +492,7 @@
       drawPulses(snapshot.pulses);
       drawGlassAnodes(snapshot.anodes, snapshot.elapsed);
       drawTungstenCollimator(snapshot.collimator);
+      drawGuideBanner(snapshot.guideText, snapshot.state);
       drawWatermark(snapshot.state);
     }
 
