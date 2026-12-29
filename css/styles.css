@@ -121,6 +121,15 @@ body {
   text-align: right;
 }
 
+.hud-pill.is-warning {
+  border-color: rgba(255, 92, 108, 0.75);
+  background: rgba(65, 16, 24, 0.78);
+}
+
+.hud-pill.is-warning .hud-value {
+  color: var(--danger);
+}
+
 /* Overlays */
 .overlay {
   position: absolute;

@@ -85,6 +85,23 @@
         elements.hudTime.textContent = formatTime(displayTime);
         lastHudSecond = currentSec;
       }
+
+      elements.hudParticles.textContent = String(rayParticles.length);
+
+      var scoredCount = 0;
+      var maxTemp = 0;
+      for (var i = 0; i < anodes.length; i += 1) {
+        if (anodes[i].scored) {
+          scoredCount += 1;
+        }
+        if (anodes[i].temperature > maxTemp) {
+          maxTemp = anodes[i].temperature;
+        }
+      }
+      elements.hudTargets.textContent = scoredCount + '/' + anodes.length;
+      var tempPct = Math.round(maxTemp * 100);
+      elements.hudTemp.textContent = tempPct + '%';
+      elements.hudTempPill.classList.toggle('is-warning', maxTemp >= 0.72);
     }
 
     function syncOverlays(currentState) {
