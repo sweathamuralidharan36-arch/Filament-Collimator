@@ -275,9 +275,32 @@
         if (anode.charge > 0.01) {
           ctx.beginPath();
           ctx.arc(0, 0, r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * anode.charge);
-          ctx.strokeStyle = '#ffd27d';
+          ctx.strokeStyle = anode.overheated ? '#6b7c93' : '#ffd27d';
           ctx.lineWidth = 2.5;
           ctx.stroke();
+        }
+
+        // Temperature indicator & thermal warning ring
+        if (anode.temperature > 0.02 || anode.overheated) {
+          var temp = Math.max(0, Math.min(1, anode.temperature));
+          var isWarning = temp >= 0.72 || anode.overheated;
+          var warnPulse = isWarning ? (0.55 + 0.45 * Math.sin(elapsed * 12)) : 1;
+
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * temp);
+          ctx.strokeStyle = isWarning
+            ? 'rgba(255, 92, 108, ' + warnPulse.toFixed(2) + ')'
+            : 'rgba(255, 168, 76, 0.85)';
+          ctx.lineWidth = isWarning ? 3 : 2;
+          ctx.stroke();
+
+          if (anode.overheated) {
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.65, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 92, 108, ' + (0.45 * warnPulse).toFixed(2) + ')';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
         }
 
         ctx.restore();

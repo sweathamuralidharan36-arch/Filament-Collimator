@@ -57,6 +57,9 @@
       y: y,
       radius: radius || 24,
       charge: 0,
+      temperature: 0,
+      overheated: false,
+      cooldownTimer: 0,
       lit: false,
       scored: false
     };

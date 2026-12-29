@@ -609,21 +609,44 @@
         }
       }
 
-      // Charge glass anodes & award score
+      // Charge glass anodes, manage thermal state & damage prevention
       var level = getActiveLevel();
       for (var n = 0; n < anodes.length; n += 1) {
         var anode = anodes[n];
+
+        if (anode.overheated) {
+          anode.cooldownTimer = Math.max(0, anode.cooldownTimer - dt);
+          anode.temperature = Math.max(0, anode.temperature - dt * 0.36);
+          anode.charge = Math.max(0, anode.charge - dt * 0.25);
+          if (anode.cooldownTimer <= 0 && anode.temperature <= 0.15) {
+            anode.overheated = false;
+          }
+          continue;
+        }
+
         if (anode.lit) {
-          var chargeRate = 1.4 * Math.max(0.45, anode.hitIntensity || 1);
+          var intensity = Math.max(0.45, anode.hitIntensity || 1);
+          var chargeRate = 1.4 * intensity;
           anode.charge = Math.min(1, anode.charge + dt * chargeRate);
+          anode.temperature = Math.min(1, anode.temperature + dt * 0.26 * intensity);
+
           if (anode.charge >= 1 && !anode.scored) {
             anode.scored = true;
             score += level.scoreValue;
             audio.playCollect();
             pulses.push(Game.entities.createPulseRing(anode.x, anode.y, anode.radius));
           }
+
+          // Damage prevention: thermal cutoff when temperature reaches 1.0
+          if (anode.temperature >= 1) {
+            anode.overheated = true;
+            anode.cooldownTimer = 2.8;
+            audio.playPause();
+            pulses.push(Game.entities.createPulseRing(anode.x, anode.y, anode.radius * 1.2));
+          }
         } else {
           anode.charge = Math.max(0, anode.charge - dt * 0.5);
+          anode.temperature = Math.max(0, anode.temperature - dt * 0.22);
         }
       }
 
