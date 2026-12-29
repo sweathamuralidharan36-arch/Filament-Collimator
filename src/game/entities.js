@@ -45,7 +45,9 @@
       radius: radius || 30,
       angle: angle || 0,
       energized: false,
-      glow: 0
+      glow: 0,
+      alignedCount: 0,
+      flash: 0
     };
   }
 

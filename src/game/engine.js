@@ -434,7 +434,8 @@
                 speed: pSpeed,
                 x: rayPaths[rIdx].segments[0].x1,
                 y: rayPaths[rIdx].segments[0].y1,
-                alpha: 1
+                alpha: 1,
+                hitApertures: {}
               });
             }
           }
@@ -461,6 +462,23 @@
               rp.x = seg.x1 + (seg.x2 - seg.x1) * frac;
               rp.y = seg.y1 + (seg.y2 - seg.y1) * frac;
               rp.alpha = seg.intensity;
+
+              // Detect correctly aligned particles passing through glowing target openings
+              if (state.is(STATES.PLAYING)) {
+                for (var apIdx = 0; apIdx < apertures.length; apIdx += 1) {
+                  var targetAp = apertures[apIdx];
+                  if (!rp.hitApertures[apIdx] && Math.hypot(rp.x - targetAp.x, rp.y - targetAp.y) <= targetAp.radius * 0.65) {
+                    rp.hitApertures[apIdx] = true;
+                    targetAp.alignedCount += 1;
+                    targetAp.flash = 1;
+                    score += 5;
+                    if (targetAp.alignedCount === 1 || targetAp.alignedCount % 10 === 0) {
+                      audio.playCollect();
+                      pulses.push(Game.entities.createPulseRing(targetAp.x, targetAp.y, targetAp.radius * 0.7));
+                    }
+                  }
+                }
+              }
               break;
             }
             remaining -= seg.length;
@@ -581,11 +599,14 @@
 
       traceParticleRays(dt);
 
-      // Smoothly animate aperture glow
+      // Smoothly animate aperture glow & detection flash
       for (var a = 0; a < apertures.length; a += 1) {
         var ap = apertures[a];
         var targetGlow = ap.energized ? 1 : 0;
         ap.glow += (targetGlow - ap.glow) * Math.min(1, dt * 8);
+        if (ap.flash > 0) {
+          ap.flash = Math.max(0, ap.flash - dt * 5);
+        }
       }
 
       // Charge glass anodes & award score

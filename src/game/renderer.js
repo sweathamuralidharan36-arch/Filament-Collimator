@@ -193,10 +193,11 @@
         ctx.translate(ap.x, ap.y);
 
         // Outer energized halo
-        if (ap.glow > 0.02) {
+        var haloStrength = Math.max(ap.glow, ap.flash || 0);
+        if (haloStrength > 0.02) {
           ctx.beginPath();
-          ctx.arc(0, 0, ap.radius * 1.45, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(77, 212, 247, ' + (0.24 * ap.glow).toFixed(3) + ')';
+          ctx.arc(0, 0, ap.radius * (1.45 + (ap.flash || 0) * 0.25), 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(77, 212, 247, ' + (0.28 * haloStrength).toFixed(3) + ')';
           ctx.fill();
         }
 
