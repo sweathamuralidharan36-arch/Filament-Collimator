@@ -167,7 +167,13 @@
     }
 
     var input = Game.createInputManager(canvasManager, {
-      onKeyPress: handleKeyPress
+      onKeyPress: handleKeyPress,
+      onWheel: function (deltaY) {
+        if (state.is(STATES.PLAYING)) {
+          var step = deltaY > 0 ? 0.08 : -0.08;
+          collimator.aperture = Math.max(0.05, Math.min(1, collimator.aperture + step));
+        }
+      }
     });
 
     function showFatalError(err) {
@@ -399,13 +405,19 @@
       var perpY = dx;
       var baseOx = collimator.x + dx * (collimator.radius + 6);
       var baseOy = collimator.y + dy * (collimator.radius + 6);
+      var apertureScale = typeof collimator.aperture === 'number' ? collimator.aperture : 0.65;
+      var concentration = 1 + (1 - apertureScale) * 0.55;
 
       var rayPaths = [];
       for (var r = 0; r < offsets.length; r += 1) {
-        var off = offsets[r];
+        var off = offsets[r] * apertureScale;
         var ox = baseOx + perpX * off;
         var oy = baseOy + perpY * off;
-        rayPaths.push(traceSingleRay(ox, oy, dx, dy, r));
+        var path = traceSingleRay(ox, oy, dx, dy, r);
+        for (var s = 0; s < path.segments.length; s += 1) {
+          path.segments[s].intensity = Math.min(1.35, path.segments[s].intensity * concentration);
+        }
+        rayPaths.push(path);
       }
 
       // Consistent-speed, consistent-direction particles along each parallel ray
@@ -497,6 +509,14 @@
         }
       } else if (move.active) {
         collimator.angle = Math.atan2(move.y, move.x);
+      }
+
+      // Interactive beam narrowing/widening via Q/E or [/]
+      if (input.isDown('KeyQ') || input.isDown('BracketLeft')) {
+        collimator.aperture = Math.max(0.05, collimator.aperture - dt * 0.9);
+      }
+      if (input.isDown('KeyE') || input.isDown('BracketRight')) {
+        collimator.aperture = Math.min(1, collimator.aperture + dt * 0.9);
       }
 
       collimator.pulse += dt * 4.5;

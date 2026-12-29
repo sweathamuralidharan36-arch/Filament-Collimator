@@ -380,14 +380,29 @@
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // Focusing nozzle
+      // Tungsten-glow focusing nozzle & interactive narrowing jaws
+      var ap = typeof collimator.aperture === 'number' ? collimator.aperture : 0.65;
+      var jawGap = 2 + ap * 7;
+      var heatGlow = 0.35 + (1 - ap) * 0.55;
+
       ctx.fillStyle = '#2a3748';
       ctx.strokeStyle = colors.PLAYER_RING;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.roundRect(collimator.radius - 4, -7, 14, 14, 3);
+      ctx.roundRect(collimator.radius - 4, -9, 14, 18, 3);
       ctx.fill();
       ctx.stroke();
+
+      // Adjustable tungsten collimator jaws
+      ctx.fillStyle = '#4a5d73';
+      ctx.fillRect(collimator.radius + 1, -jawGap - 3, 9, 3);
+      ctx.fillRect(collimator.radius + 1, jawGap, 9, 3);
+
+      // Tungsten-glow nozzle core
+      ctx.beginPath();
+      ctx.arc(collimator.radius + 6, 0, 3.5 + (1 - ap) * 2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 210, 125, ' + heatGlow.toFixed(2) + ')';
+      ctx.fill();
 
       // Center glowing filament core
       ctx.beginPath();

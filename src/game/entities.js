@@ -9,6 +9,7 @@
       vy: 0,
       radius: config.PLAYER.RADIUS + 4,
       angle: angle || 0,
+      aperture: 0.65, // 0 = ultra-narrow focused beam, 1 = wide parallel array
       pulse: 0
     };
   }
