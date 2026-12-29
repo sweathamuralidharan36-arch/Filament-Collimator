@@ -26,6 +26,10 @@
       <header id="hud" class="hud hidden" aria-live="polite">
         <div class="hud-group">
           <div class="hud-pill">
+            <span class="hud-label">LEVEL</span>
+            <span id="hud-level" class="hud-value">01</span>
+          </div>
+          <div class="hud-pill">
             <span class="hud-label">SCORE</span>
             <span id="hud-score" class="hud-value">0</span>
           </div>
@@ -35,6 +39,16 @@
           </div>
         </div>
         <div class="hud-group">
+          <button
+            id="btn-sound-hud"
+            class="icon-btn"
+            type="button"
+            aria-label="Toggle sound"
+            aria-pressed="false"
+            title="Toggle Sound (M)"
+          >
+            Sound: On
+          </button>
           <button
             id="btn-pause"
             class="icon-btn"
@@ -56,20 +70,63 @@
         </div>
       </header>
 
-      <!-- Title / Menu Overlay -->
+      <!-- Title / Main Menu Overlay -->
       <section id="overlay-menu" class="overlay" role="dialog" aria-labelledby="menu-title">
-        <div class="panel">
-          <p class="eyebrow">HTML5 Canvas Starter</p>
+        <div class="panel panel-menu">
+          <p class="eyebrow">Optical Vacuum Chamber</p>
           <h1 id="menu-title" class="title">Filament Collimator</h1>
           <p class="subtitle">
-            Responsive fixed-timestep canvas architecture ready for your game systems.
+            Align the collimator reticle and capture drifting energy nodes across the chamber.
           </p>
-          <button id="btn-start" class="primary-btn" type="button">Start</button>
-          <p class="controls-hint">
-            Move: <kbd>WASD</kbd> / <kbd>Arrows</kbd> or Pointer &middot;
-            Pause: <kbd>P</kbd> / <kbd>Esc</kbd> &middot;
-            Restart: <kbd>R</kbd>
-          </p>
+          <p id="menu-level-badge" class="level-badge">Sector 01: Calibration Bay</p>
+          <nav class="menu-nav" aria-label="Main menu">
+            <button id="btn-start" class="primary-btn menu-btn" type="button">Play</button>
+            <button id="btn-levels" class="secondary-btn menu-btn" type="button">Level Selection</button>
+            <button id="btn-instructions" class="secondary-btn menu-btn" type="button">Instructions</button>
+            <button
+              id="btn-sound-menu"
+              class="secondary-btn menu-btn"
+              type="button"
+              aria-pressed="false"
+            >
+              Sound: On
+            </button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- Level Selection Overlay -->
+      <section id="overlay-levels" class="overlay hidden" role="dialog" aria-labelledby="levels-title">
+        <div class="panel panel-wide">
+          <p class="eyebrow">Chamber Sectors</p>
+          <h2 id="levels-title" class="title title-sm">Level Selection</h2>
+          <div id="level-list" class="level-list" role="radiogroup" aria-label="Available levels"></div>
+          <div class="panel-actions">
+            <button id="btn-levels-back" class="secondary-btn" type="button">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Instructions Overlay -->
+      <section id="overlay-instructions" class="overlay hidden" role="dialog" aria-labelledby="instructions-title">
+        <div class="panel panel-wide">
+          <p class="eyebrow">Operator Manual</p>
+          <h2 id="instructions-title" class="title title-sm">Instructions</h2>
+          <div class="instructions-body">
+            <p>
+              Guide the collimator reticle through the vacuum chamber to intercept glowing amber
+              energy nodes and build your alignment score.
+            </p>
+            <ul class="instructions-list">
+              <li><strong>Move:</strong> <kbd>WASD</kbd>, <kbd>Arrow Keys</kbd>, or Mouse / Touch pointer</li>
+              <li><strong>Pause / Resume:</strong> <kbd>P</kbd> or <kbd>Esc</kbd></li>
+              <li><strong>Restart Chamber:</strong> <kbd>R</kbd></li>
+              <li><strong>Toggle Sound:</strong> <kbd>M</kbd> or the Sound button</li>
+            </ul>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-instructions-back" class="primary-btn" type="button">Back</button>
+          </div>
         </div>
       </section>
 
@@ -97,6 +154,7 @@
 
   <!-- Ordered scripts (classic mode ensures zero CORS errors on both file:// and HTTP) -->
   <script src="src/config.js"></script>
+  <script src="src/core/audio.js"></script>
   <script src="src/core/state.js"></script>
   <script src="src/core/canvas.js"></script>
   <script src="src/core/input.js"></script>

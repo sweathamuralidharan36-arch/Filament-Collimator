@@ -15,8 +15,15 @@
   function createGameEngine(elements, config) {
     var STATES = Game.STATES;
     var state = Game.createStateManager(STATES.MENU);
+    var audio = Game.createAudioManager();
     var canvasManager = Game.createCanvasManager(elements.canvas, elements.stageWrapper, config);
     var renderer = Game.createRenderer(canvasManager, config);
+
+    var levels = config.LEVELS && config.LEVELS.length > 0
+      ? config.LEVELS
+      : [{ id: 1, name: 'Sector 01: Calibration Bay', description: '', nodeCount: config.NODES.TARGET_COUNT, driftSpeed: config.NODES.DRIFT_SPEED, scoreValue: config.NODES.SCORE_VALUE }];
+    var selectedLevelIndex = 0;
+    var menuView = 'main'; // 'main' | 'levels' | 'instructions'
 
     var player = Game.entities.createPlayer(config);
     var nodes = [];
@@ -27,7 +34,12 @@
     var lastHudScore = -1;
     var destroyed = false;
 
+    function getActiveLevel() {
+      return levels[selectedLevelIndex] || levels[0];
+    }
+
     function resetWorld() {
+      var level = getActiveLevel();
       player = Game.entities.createPlayer(config);
       nodes = [];
       pulses = [];
@@ -36,9 +48,11 @@
       lastHudSecond = -1;
       lastHudScore = -1;
 
-      for (var i = 0; i < config.NODES.TARGET_COUNT; i += 1) {
-        nodes.push(Game.entities.createNode(config, player));
+      for (var i = 0; i < level.nodeCount; i += 1) {
+        nodes.push(Game.entities.createNode(config, player, level.driftSpeed));
       }
+      elements.hudLevel.textContent = (level.id < 10 ? '0' : '') + level.id;
+      elements.menuLevelBadge.textContent = level.name;
       syncHud(true);
     }
 
@@ -55,14 +69,76 @@
     }
 
     function syncOverlays(currentState) {
-      elements.overlayMenu.classList.toggle('hidden', currentState !== STATES.MENU);
+      var inMenu = currentState === STATES.MENU;
+      elements.overlayMenu.classList.toggle('hidden', !inMenu || menuView !== 'main');
+      elements.overlayLevels.classList.toggle('hidden', !inMenu || menuView !== 'levels');
+      elements.overlayInstructions.classList.toggle('hidden', !inMenu || menuView !== 'instructions');
       elements.overlayPaused.classList.toggle('hidden', currentState !== STATES.PAUSED);
-      elements.hud.classList.toggle('hidden', currentState === STATES.MENU);
+      elements.hud.classList.toggle('hidden', inMenu);
+    }
+
+    function syncSoundButtons(muted) {
+      var label = muted ? 'Sound: Off' : 'Sound: On';
+      var pressed = String(muted);
+      elements.btnSoundMenu.textContent = label;
+      elements.btnSoundMenu.setAttribute('aria-pressed', pressed);
+      elements.btnSoundHud.textContent = label;
+      elements.btnSoundHud.setAttribute('aria-pressed', pressed);
+    }
+
+    function renderLevelList() {
+      var list = elements.levelList;
+      list.innerHTML = '';
+      for (var i = 0; i < levels.length; i += 1) {
+        (function (index) {
+          var lvl = levels[index];
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'level-card' + (index === selectedLevelIndex ? ' is-selected' : '');
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', String(index === selectedLevelIndex));
+
+          var titleEl = document.createElement('span');
+          titleEl.className = 'level-card-title';
+          titleEl.textContent = lvl.name;
+
+          var descEl = document.createElement('span');
+          descEl.className = 'level-card-desc';
+          descEl.textContent = lvl.description;
+
+          btn.appendChild(titleEl);
+          btn.appendChild(descEl);
+          btn.addEventListener('click', function () {
+            selectedLevelIndex = index;
+            audio.playClick();
+            resetWorld();
+            renderLevelList();
+            setMenuView('main');
+          });
+          list.appendChild(btn);
+        })(i);
+      }
+    }
+
+    function setMenuView(view) {
+      menuView = view;
+      syncOverlays(state.get());
     }
 
     function handleKeyPress(code, event) {
       var target = event && event.target;
       var isButton = Boolean(target && target.tagName === 'BUTTON');
+
+      if (code === 'KeyM') {
+        audio.toggleMute();
+        return;
+      }
+
+      if (code === 'Escape' && state.is(STATES.MENU) && menuView !== 'main') {
+        audio.playClick();
+        setMenuView('main');
+        return;
+      }
 
       if (code === 'KeyP' || code === 'Escape') {
         if (state.is(STATES.PLAYING)) {
@@ -72,7 +148,7 @@
         }
       } else if (code === 'KeyR' && !state.is(STATES.MENU)) {
         restartGame();
-      } else if (!isButton && (code === 'Enter' || code === 'Space') && state.is(STATES.MENU)) {
+      } else if (!isButton && (code === 'Enter' || code === 'Space') && state.is(STATES.MENU) && menuView === 'main') {
         startGame();
       }
     }
@@ -154,9 +230,11 @@
         if (state.is(STATES.PLAYING)) {
           var dist = Math.hypot(node.x - player.x, node.y - player.y);
           if (dist <= player.radius + node.radius + 4) {
-            score += config.NODES.SCORE_VALUE;
+            var level = getActiveLevel();
+            score += level.scoreValue;
+            audio.playCollect();
             pulses.push(Game.entities.createPulseRing(node.x, node.y, node.radius));
-            nodes[i] = Game.entities.createNode(config, player);
+            nodes[i] = Game.entities.createNode(config, player, level.driftSpeed);
           }
         }
       }
@@ -223,9 +301,11 @@
     });
 
     function startGame() {
+      menuView = 'main';
       resetWorld();
       input.clear();
       loop.resetTimer();
+      audio.playStart();
       state.set(STATES.PLAYING);
       canvasManager.canvas.focus({ preventScroll: true });
     }
@@ -233,6 +313,7 @@
     function pauseGame() {
       if (state.is(STATES.PLAYING)) {
         input.clear();
+        audio.playPause();
         state.set(STATES.PAUSED);
       }
     }
@@ -241,6 +322,7 @@
       if (state.is(STATES.PAUSED)) {
         input.clear();
         loop.resetTimer();
+        audio.playClick();
         state.set(STATES.PLAYING);
         canvasManager.canvas.focus({ preventScroll: true });
       }
@@ -251,9 +333,11 @@
     }
 
     function returnToMenu() {
+      menuView = 'main';
       resetWorld();
       input.clear();
       loop.resetTimer();
+      audio.playClick();
       state.set(STATES.MENU);
     }
 
@@ -268,6 +352,11 @@
     }
 
     function onStartClick() { startGame(); }
+    function onLevelsClick() { audio.playClick(); renderLevelList(); setMenuView('levels'); }
+    function onLevelsBackClick() { audio.playClick(); setMenuView('main'); }
+    function onInstructionsClick() { audio.playClick(); setMenuView('instructions'); }
+    function onInstructionsBackClick() { audio.playClick(); setMenuView('main'); }
+    function onSoundClick() { audio.toggleMute(); }
     function onPauseClick() { pauseGame(); }
     function onResumeClick() { resumeGame(); }
     function onRestartClick() { restartGame(); }
@@ -275,6 +364,12 @@
     function onReloadClick() { window.location.reload(); }
 
     elements.btnStart.addEventListener('click', onStartClick);
+    elements.btnLevels.addEventListener('click', onLevelsClick);
+    elements.btnLevelsBack.addEventListener('click', onLevelsBackClick);
+    elements.btnInstructions.addEventListener('click', onInstructionsClick);
+    elements.btnInstructionsBack.addEventListener('click', onInstructionsBackClick);
+    elements.btnSoundMenu.addEventListener('click', onSoundClick);
+    elements.btnSoundHud.addEventListener('click', onSoundClick);
     elements.btnPause.addEventListener('click', onPauseClick);
     elements.btnResume.addEventListener('click', onResumeClick);
     elements.btnRestart.addEventListener('click', onRestartClick);
@@ -283,9 +378,12 @@
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     var unsubscribeState = state.onChange(syncOverlays);
+    var unsubscribeAudio = audio.onChange(syncSoundButtons);
 
     function start() {
       resetWorld();
+      renderLevelList();
+      syncSoundButtons(audio.isMuted());
       syncOverlays(state.get());
       render();
       loop.start();
@@ -298,9 +396,16 @@
       destroyed = true;
       loop.stop();
       unsubscribeState();
+      unsubscribeAudio();
       input.destroy();
       canvasManager.destroy();
       elements.btnStart.removeEventListener('click', onStartClick);
+      elements.btnLevels.removeEventListener('click', onLevelsClick);
+      elements.btnLevelsBack.removeEventListener('click', onLevelsBackClick);
+      elements.btnInstructions.removeEventListener('click', onInstructionsClick);
+      elements.btnInstructionsBack.removeEventListener('click', onInstructionsBackClick);
+      elements.btnSoundMenu.removeEventListener('click', onSoundClick);
+      elements.btnSoundHud.removeEventListener('click', onSoundClick);
       elements.btnPause.removeEventListener('click', onPauseClick);
       elements.btnResume.removeEventListener('click', onResumeClick);
       elements.btnRestart.removeEventListener('click', onRestartClick);

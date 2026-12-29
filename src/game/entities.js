@@ -17,7 +17,7 @@
     };
   }
 
-  function createNode(config, existingPlayer) {
+  function createNode(config, existingPlayer, driftSpeed) {
     var margin = config.NODES.SPAWN_MARGIN;
     var minR = config.NODES.MIN_RADIUS;
     var maxR = config.NODES.MAX_RADIUS;
@@ -36,7 +36,8 @@
     }
 
     var heading = Math.random() * Math.PI * 2;
-    var speed = config.NODES.DRIFT_SPEED * (0.6 + Math.random() * 0.8);
+    var baseSpeed = typeof driftSpeed === 'number' ? driftSpeed : config.NODES.DRIFT_SPEED;
+    var speed = baseSpeed * (0.6 + Math.random() * 0.8);
 
     return {
       x: x,

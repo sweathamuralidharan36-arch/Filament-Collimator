@@ -32,6 +32,33 @@
       SPAWN_MARGIN: 64
     }),
 
+    LEVELS: Object.freeze([
+      Object.freeze({
+        id: 1,
+        name: 'Sector 01: Calibration Bay',
+        description: 'Steady drift speed and larger target nodes for optical alignment.',
+        nodeCount: 6,
+        driftSpeed: 42,
+        scoreValue: 10
+      }),
+      Object.freeze({
+        id: 2,
+        name: 'Sector 02: Resonance Array',
+        description: 'Increased node density and faster vacuum chamber currents.',
+        nodeCount: 8,
+        driftSpeed: 68,
+        scoreValue: 15
+      }),
+      Object.freeze({
+        id: 3,
+        name: 'Sector 03: High-Vacuum Core',
+        description: 'Rapidly drifting filaments for maximum collimator precision.',
+        nodeCount: 10,
+        driftSpeed: 96,
+        scoreValue: 25
+      })
+    ]),
+
     // Optional visual assets (renderer falls back cleanly if unavailable)
     ASSETS: Object.freeze({
       LAB_BACKDROP: 'assets/vacuum-tube-lab.jpg',

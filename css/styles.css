@@ -144,6 +144,100 @@ body {
   text-align: center;
 }
 
+.panel-wide {
+  width: min(520px, 100%);
+}
+
+.level-badge {
+  display: inline-block;
+  margin: 0 0 18px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: rgba(77, 212, 247, 0.1);
+  border: 1px solid rgba(77, 212, 247, 0.28);
+}
+
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.menu-btn {
+  width: 100%;
+}
+
+.level-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0 20px;
+  text-align: left;
+}
+
+.level-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.level-card:hover {
+  border-color: var(--border-accent);
+  background: rgba(77, 212, 247, 0.08);
+}
+
+.level-card.is-selected {
+  border-color: var(--accent);
+  background: rgba(77, 212, 247, 0.14);
+}
+
+.level-card-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.level-card-desc {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.instructions-body {
+  margin: 12px 0 22px;
+  text-align: left;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.instructions-body p {
+  margin: 0 0 12px;
+}
+
+.instructions-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.instructions-list strong {
+  color: var(--text-primary);
+}
+
 .panel-error {
   border-color: rgba(255, 123, 130, 0.45);
 }
