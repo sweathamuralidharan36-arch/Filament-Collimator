@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0e14" />
+  <meta name="description" content="Filament Collimator — Clean HTML5 Canvas game starter" />
+  <title>Filament Collimator</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <main class="stage-wrapper" aria-label="Game viewport">
+      <canvas
+        id="game-canvas"
+        class="game-canvas"
+        width="1280"
+        height="720"
+        tabindex="-1"
+        aria-label="Filament Collimator game canvas"
+      >
+        Your browser does not support HTML5 Canvas. Please update to a modern browser.
+      </canvas>
+
+      <!-- Lightweight HUD overlay (pointer-events pass through except interactive controls) -->
+      <header id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-group">
+          <div class="hud-pill">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-value">0</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">TIME</span>
+            <span id="hud-time" class="hud-value">00:00</span>
+          </div>
+        </div>
+        <div class="hud-group">
+          <button
+            id="btn-pause"
+            class="icon-btn"
+            type="button"
+            aria-label="Pause game"
+            title="Pause (P / Esc)"
+          >
+            Pause
+          </button>
+          <button
+            id="btn-restart"
+            class="icon-btn"
+            type="button"
+            aria-label="Restart game"
+            title="Restart (R)"
+          >
+            Restart
+          </button>
+        </div>
+      </header>
+
+      <!-- Title / Menu Overlay -->
+      <section id="overlay-menu" class="overlay" role="dialog" aria-labelledby="menu-title">
+        <div class="panel">
+          <p class="eyebrow">HTML5 Canvas Starter</p>
+          <h1 id="menu-title" class="title">Filament Collimator</h1>
+          <p class="subtitle">
+            Responsive fixed-timestep canvas architecture ready for your game systems.
+          </p>
+          <button id="btn-start" class="primary-btn" type="button">Start</button>
+          <p class="controls-hint">
+            Move: <kbd>WASD</kbd> / <kbd>Arrows</kbd> or Pointer &middot;
+            Pause: <kbd>P</kbd> / <kbd>Esc</kbd> &middot;
+            Restart: <kbd>R</kbd>
+          </p>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="overlay-paused" class="overlay hidden" role="dialog" aria-labelledby="paused-title">
+        <div class="panel">
+          <h2 id="paused-title" class="title title-sm">Paused</h2>
+          <div class="panel-actions">
+            <button id="btn-resume" class="primary-btn" type="button">Resume</button>
+            <button id="btn-menu" class="secondary-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Error Fallback Overlay -->
+      <section id="overlay-error" class="overlay hidden" role="alert">
+        <div class="panel panel-error">
+          <h2 class="title title-sm">Initialization Error</h2>
+          <p id="error-message" class="subtitle">Unable to start the game canvas.</p>
+          <button id="btn-reload" class="secondary-btn" type="button">Reload Page</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Ordered scripts (classic mode ensures zero CORS errors on both file:// and HTTP) -->
+  <script src="src/config.js"></script>
+  <script src="src/core/state.js"></script>
+  <script src="src/core/canvas.js"></script>
+  <script src="src/core/input.js"></script>
+  <script src="src/core/loop.js"></script>
+  <script src="src/game/entities.js"></script>
+  <script src="src/game/renderer.js"></script>
+  <script src="src/game/engine.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
