@@ -123,6 +123,34 @@
           { x: 1090, y: 360, radius: 22 },
           { x: 1090, y: 540, radius: 22 }
         ]
+      }),
+      Object.freeze({
+        id: 4,
+        name: 'Sector 04: Quantum Array',
+        description: 'Advanced laboratory with complex bumper arrays, 4 targets, and interconnected paths.',
+        scoreValue: 85,
+        timeLimit: 75,
+        heatRate: 0.45,
+        collimator: { x: 150, y: 360, angle: 0 },
+        bumpers: [
+          { x1: 360, y1: 140, x2: 500, y2: 220 },
+          { x1: 360, y1: 580, x2: 500, y2: 500 },
+          { x1: 680, y1: 210, x2: 780, y2: 330, oscillate: { axis: 'y', amp: 60, speed: 1.6 } },
+          { x1: 680, y1: 510, x2: 780, y2: 390, oscillate: { axis: 'x', amp: 45, speed: 1.3 } },
+          { x1: 920, y1: 250, x2: 960, y2: 470 }
+        ],
+        apertures: [
+          { x: 310, y: 260, radius: 26, angle: -0.4 },
+          { x: 310, y: 460, radius: 26, angle: 0.4 },
+          { x: 590, y: 190, radius: 25, angle: 0.1 },
+          { x: 850, y: 360, radius: 25, angle: 0 }
+        ],
+        anodes: [
+          { x: 1110, y: 160, radius: 21 },
+          { x: 1110, y: 300, radius: 21 },
+          { x: 1110, y: 440, radius: 21 },
+          { x: 1110, y: 580, radius: 21 }
+        ]
       })
     ]),
 
