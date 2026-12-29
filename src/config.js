@@ -32,6 +32,13 @@
       SPAWN_MARGIN: 64
     }),
 
+    // Optional visual assets (renderer falls back cleanly if unavailable)
+    ASSETS: Object.freeze({
+      LAB_BACKDROP: 'assets/vacuum-tube-lab.jpg',
+      BACKDROP_DIM_MENU: 0.24,
+      BACKDROP_DIM_PLAYING: 0.42
+    }),
+
     // Visual theme palette
     COLORS: Object.freeze({
       BACKGROUND: '#0a0e14',
