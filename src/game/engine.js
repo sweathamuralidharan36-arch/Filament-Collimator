@@ -72,13 +72,15 @@
     }
 
     function syncHud(force) {
-      var currentSec = Math.floor(elapsed);
+      var level = getActiveLevel();
+      var displayTime = level.timeLimit ? Math.max(0, level.timeLimit - elapsed) : elapsed;
+      var currentSec = Math.floor(displayTime);
       if (force || score !== lastHudScore) {
         elements.hudScore.textContent = String(score);
         lastHudScore = score;
       }
       if (force || currentSec !== lastHudSecond) {
-        elements.hudTime.textContent = formatTime(elapsed);
+        elements.hudTime.textContent = formatTime(displayTime);
         lastHudSecond = currentSec;
       }
     }
@@ -90,7 +92,8 @@
       elements.overlayInstructions.classList.toggle('hidden', !inMenu || menuView !== 'instructions');
       elements.overlayPaused.classList.toggle('hidden', currentState !== STATES.PAUSED);
       elements.overlayComplete.classList.toggle('hidden', currentState !== STATES.COMPLETE);
-      elements.hud.classList.toggle('hidden', inMenu || currentState === STATES.COMPLETE);
+      elements.overlayGameover.classList.toggle('hidden', currentState !== STATES.GAMEOVER);
+      elements.hud.classList.toggle('hidden', inMenu || currentState === STATES.COMPLETE || currentState === STATES.GAMEOVER);
     }
 
     function syncSoundButtons(muted) {
@@ -639,7 +642,8 @@
           var intensity = Math.max(0.45, anode.hitIntensity || 1);
           var chargeRate = 1.4 * intensity;
           anode.charge = Math.min(1, anode.charge + dt * chargeRate);
-          anode.temperature = Math.min(1, anode.temperature + dt * 0.26 * intensity);
+          var heatRate = level.heatRate || 0.26;
+          anode.temperature = Math.min(1, anode.temperature + dt * heatRate * intensity);
 
           if (anode.charge >= 1 && !anode.scored) {
             anode.scored = true;
@@ -689,6 +693,13 @@
     function update(dt) {
       if (state.is(STATES.PLAYING)) {
         elapsed += dt;
+        var activeLevel = getActiveLevel();
+        if (activeLevel.timeLimit && elapsed >= activeLevel.timeLimit) {
+          input.clear();
+          audio.playPause();
+          state.set(STATES.GAMEOVER);
+          return;
+        }
         updateSimulation(dt);
         syncHud(false);
       } else if (state.is(STATES.MENU)) {
@@ -824,6 +835,8 @@
     elements.btnNextLevel.addEventListener('click', onNextLevelClick);
     elements.btnReplay.addEventListener('click', onReplayClick);
     elements.btnCompleteMenu.addEventListener('click', onMenuClick);
+    elements.btnRetry.addEventListener('click', onReplayClick);
+    elements.btnGameoverMenu.addEventListener('click', onMenuClick);
     elements.btnReload.addEventListener('click', onReloadClick);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
@@ -863,6 +876,8 @@
       elements.btnNextLevel.removeEventListener('click', onNextLevelClick);
       elements.btnReplay.removeEventListener('click', onReplayClick);
       elements.btnCompleteMenu.removeEventListener('click', onMenuClick);
+      elements.btnRetry.removeEventListener('click', onReplayClick);
+      elements.btnGameoverMenu.removeEventListener('click', onMenuClick);
       elements.btnReload.removeEventListener('click', onReloadClick);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     }

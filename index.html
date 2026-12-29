@@ -158,6 +158,21 @@
         </div>
       </section>
 
+      <!-- Timeout / Game Over Overlay -->
+      <section id="overlay-gameover" class="overlay hidden" role="dialog" aria-labelledby="gameover-title">
+        <div class="panel panel-error">
+          <p class="eyebrow">Time Expired</p>
+          <h2 id="gameover-title" class="title title-sm">Chamber Unstable</h2>
+          <p class="subtitle">
+            Reposition faster to energize all glass anodes before the timer runs out.
+          </p>
+          <div class="panel-actions">
+            <button id="btn-retry" class="primary-btn" type="button">Retry</button>
+            <button id="btn-gameover-menu" class="secondary-btn" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Error Fallback Overlay -->
       <section id="overlay-error" class="overlay hidden" role="alert">
         <div class="panel panel-error">

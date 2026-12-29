@@ -13,6 +13,7 @@
     overlayInstructions: '#overlay-instructions',
     overlayPaused: '#overlay-paused',
     overlayComplete: '#overlay-complete',
+    overlayGameover: '#overlay-gameover',
     overlayError: '#overlay-error',
     errorMessage: '#error-message',
     completeLevelName: '#complete-level-name',
@@ -34,6 +35,8 @@
     btnNextLevel: '#btn-next-level',
     btnReplay: '#btn-replay',
     btnCompleteMenu: '#btn-complete-menu',
+    btnRetry: '#btn-retry',
+    btnGameoverMenu: '#btn-gameover-menu',
     btnReload: '#btn-reload'
   };
 

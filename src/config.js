@@ -102,14 +102,16 @@
       Object.freeze({
         id: 3,
         name: 'Sector 03: High-Vacuum Core',
-        description: 'Precisionricochet chamber with three glass anodes and tight apertures.',
+        description: 'Time-sensitive repositioning challenge with fast-heating glass anodes.',
         scoreValue: 60,
+        timeLimit: 60,
+        heatRate: 0.4,
         collimator: { x: 170, y: 360, angle: 0 },
         bumpers: [
           { x1: 460, y1: 110, x2: 620, y2: 190 },
           { x1: 460, y1: 610, x2: 620, y2: 530 },
           { x1: 860, y1: 250, x2: 940, y2: 470 },
-          { x1: 690, y1: 310, x2: 690, y2: 410 }
+          { x1: 690, y1: 310, x2: 690, y2: 410, oscillate: { axis: 'y', amp: 70, speed: 1.8 } }
         ],
         apertures: [
           { x: 360, y: 260, radius: 26, angle: -0.4 },
