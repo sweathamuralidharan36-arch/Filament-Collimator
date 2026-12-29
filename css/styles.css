@@ -211,6 +211,34 @@ body {
   background: rgba(77, 212, 247, 0.14);
 }
 
+.level-card.is-locked {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.level-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.level-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+}
+
+.level-status.is-completed {
+  background: rgba(77, 212, 247, 0.16);
+  color: var(--accent);
+}
+
 .level-card-title {
   font-size: 0.94rem;
   font-weight: 700;

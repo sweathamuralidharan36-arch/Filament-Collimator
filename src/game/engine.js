@@ -24,6 +24,31 @@
       : [{ id: 1, name: 'Sector 01: Calibration Bay', description: '', nodeCount: config.NODES.TARGET_COUNT, driftSpeed: config.NODES.DRIFT_SPEED, scoreValue: config.NODES.SCORE_VALUE }];
     var selectedLevelIndex = 0;
     var menuView = 'main'; // 'main' | 'levels' | 'instructions'
+    var PROGRESS_KEY = 'filament_collimator_progress';
+    var progress = { unlockedIndex: 1, completed: {} };
+
+    try {
+      var saved = window.localStorage.getItem(PROGRESS_KEY);
+      if (saved) {
+        var parsed = JSON.parse(saved);
+        if (parsed && typeof parsed.unlockedIndex === 'number') {
+          progress.unlockedIndex = Math.max(1, parsed.unlockedIndex);
+        }
+        if (parsed && parsed.completed && typeof parsed.completed === 'object') {
+          progress.completed = parsed.completed;
+        }
+      }
+    } catch (_err) {
+      // Ignore storage errors
+    }
+
+    function saveProgress() {
+      try {
+        window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
 
     var collimator = Game.entities.createCollimator(220, 360, 0, config);
     var bumpers = [];
@@ -130,23 +155,49 @@
       for (var i = 0; i < levels.length; i += 1) {
         (function (index) {
           var lvl = levels[index];
+          var isUnlocked = index <= progress.unlockedIndex;
+          var bestScore = progress.completed[String(lvl.id)];
+          var isCompleted = typeof bestScore === 'number';
+
           var btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'level-card' + (index === selectedLevelIndex ? ' is-selected' : '');
+          btn.className = 'level-card'
+            + (index === selectedLevelIndex ? ' is-selected' : '')
+            + (!isUnlocked ? ' is-locked' : '');
+          btn.disabled = !isUnlocked;
           btn.setAttribute('role', 'radio');
           btn.setAttribute('aria-checked', String(index === selectedLevelIndex));
+
+          var headerEl = document.createElement('div');
+          headerEl.className = 'level-card-header';
 
           var titleEl = document.createElement('span');
           titleEl.className = 'level-card-title';
           titleEl.textContent = lvl.name;
 
+          var statusEl = document.createElement('span');
+          statusEl.className = 'level-status' + (isCompleted ? ' is-completed' : '');
+          if (!isUnlocked) {
+            statusEl.textContent = 'Locked';
+          } else if (isCompleted) {
+            statusEl.textContent = 'Replay · Best ' + bestScore;
+          } else {
+            statusEl.textContent = 'Unlocked';
+          }
+
+          headerEl.appendChild(titleEl);
+          headerEl.appendChild(statusEl);
+
           var descEl = document.createElement('span');
           descEl.className = 'level-card-desc';
           descEl.textContent = lvl.description;
 
-          btn.appendChild(titleEl);
+          btn.appendChild(headerEl);
           btn.appendChild(descEl);
           btn.addEventListener('click', function () {
+            if (!isUnlocked) {
+              return;
+            }
             selectedLevelIndex = index;
             audio.playClick();
             resetWorld();
@@ -861,6 +912,13 @@
         return;
       }
       var level = getActiveLevel();
+      var prevBest = progress.completed[String(level.id)] || 0;
+      progress.completed[String(level.id)] = Math.max(prevBest, score);
+      if (selectedLevelIndex >= progress.unlockedIndex && selectedLevelIndex < levels.length - 1) {
+        progress.unlockedIndex = selectedLevelIndex + 1;
+      }
+      saveProgress();
+      renderLevelList();
       input.clear();
       audio.playComplete();
       elements.completeLevelName.textContent = level.name;
