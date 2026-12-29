@@ -14,7 +14,7 @@
     };
   }
 
-  function createBumperWall(x1, y1, x2, y2) {
+  function createBumperWall(x1, y1, x2, y2, oscillate) {
     var dx = x2 - x1;
     var dy = y2 - y1;
     var len = Math.hypot(dx, dy) || 1;
@@ -28,6 +28,9 @@
       y2: y2,
       cx: (x1 + x2) / 2,
       cy: (y1 + y2) / 2,
+      baseCx: (x1 + x2) / 2,
+      baseCy: (y1 + y2) / 2,
+      oscillate: oscillate || null,
       angle: Math.atan2(dy, dx),
       nx: nx,
       ny: ny,

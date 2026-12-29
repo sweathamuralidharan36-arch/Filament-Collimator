@@ -49,7 +49,7 @@
       var colCfg = level.collimator || { x: 220, y: 360, angle: 0 };
       collimator = Game.entities.createCollimator(colCfg.x, colCfg.y, colCfg.angle, config);
       bumpers = (level.bumpers || []).map(function (b) {
-        return Game.entities.createBumperWall(b.x1, b.y1, b.x2, b.y2);
+        return Game.entities.createBumperWall(b.x1, b.y1, b.x2, b.y2, b.oscillate);
       });
       apertures = (level.apertures || []).map(function (a) {
         return Game.entities.createTargetAperture(a.x, a.y, a.radius, a.angle);
@@ -591,10 +591,20 @@
 
       collimator.pulse += dt * 4.5;
 
-      // Decay bumper hit flashes
+      // Decay bumper hit flashes & animate oscillating bumpers (moving particle paths)
       for (var b = 0; b < bumpers.length; b += 1) {
-        if (bumpers[b].flash > 0) {
-          bumpers[b].flash = Math.max(0, bumpers[b].flash - dt * 4.5);
+        var bmp = bumpers[b];
+        if (bmp.flash > 0) {
+          bmp.flash = Math.max(0, bmp.flash - dt * 4.5);
+        }
+        if (bmp.oscillate && !bmp.dragging) {
+          var offset = Math.sin(elapsed * bmp.oscillate.speed) * bmp.oscillate.amp;
+          if (bmp.oscillate.axis === 'x') {
+            bmp.cx = bmp.baseCx + offset;
+          } else {
+            bmp.cy = bmp.baseCy + offset;
+          }
+          setBumperAngle(bmp, bmp.angle);
         }
       }
 

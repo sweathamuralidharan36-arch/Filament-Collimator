@@ -79,21 +79,24 @@
       Object.freeze({
         id: 2,
         name: 'Sector 02: Resonance Array',
-        description: 'Multi-bumper optical routing through dual target apertures.',
+        description: 'Medium-difficulty chamber with multiple nodes, extra bumpers, and moving particle paths.',
         scoreValue: 40,
-        collimator: { x: 180, y: 540, angle: -0.4 },
+        collimator: { x: 160, y: 520, angle: -0.35 },
         bumpers: [
-          { x1: 420, y1: 160, x2: 580, y2: 120 },
-          { x1: 860, y1: 160, x2: 960, y2: 300 },
-          { x1: 520, y1: 580, x2: 680, y2: 520 }
+          { x1: 390, y1: 180, x2: 550, y2: 120 },
+          { x1: 820, y1: 150, x2: 930, y2: 290 },
+          { x1: 520, y1: 590, x2: 680, y2: 520 },
+          { x1: 640, y1: 310, x2: 740, y2: 390, oscillate: { axis: 'y', amp: 55, speed: 1.4 } }
         ],
         apertures: [
-          { x: 490, y: 310, radius: 30, angle: -0.7 },
-          { x: 760, y: 250, radius: 30, angle: 0.2 }
+          { x: 460, y: 310, radius: 30, angle: -0.6 },
+          { x: 740, y: 230, radius: 30, angle: 0.2 },
+          { x: 880, y: 480, radius: 28, angle: 0.5 }
         ],
         anodes: [
-          { x: 1060, y: 460, radius: 24 },
-          { x: 300, y: 200, radius: 24 }
+          { x: 1070, y: 220, radius: 24 },
+          { x: 1070, y: 480, radius: 24 },
+          { x: 280, y: 200, radius: 24 }
         ]
       }),
       Object.freeze({
