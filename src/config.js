@@ -36,7 +36,8 @@
       MAX_BOUNCES: 6,
       MAX_LENGTH: 1800,
       PARTICLE_SPEED: 520,
-      PARTICLE_LIFE: 0.45
+      PARTICLE_LIFE: 0.45,
+      PARALLEL_OFFSETS: Object.freeze([-9, 0, 9])
     }),
 
     LEVELS: Object.freeze([

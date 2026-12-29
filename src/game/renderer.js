@@ -318,13 +318,20 @@
         }
       }
 
-      // Smooth path-following particles
+      // Smooth path-following particles with outer glow
       for (var j = 0; j < rayParticles.length; j += 1) {
         var p = rayParticles[j];
-        ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha || 1));
+        var alpha = Math.max(0, Math.min(1, p.alpha || 1));
+        ctx.globalAlpha = alpha * 0.45;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 2.7, 0, Math.PI * 2);
-        ctx.fillStyle = '#d6f8ff';
+        ctx.arc(p.x, p.y, 4.8, 0, Math.PI * 2);
+        ctx.fillStyle = '#4dd4f7';
+        ctx.fill();
+
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
         ctx.fill();
       }
 

@@ -272,27 +272,14 @@
       }
     }
 
-    function traceParticleRays(dt) {
+    function traceSingleRay(ox, oy, dx, dy, rayIndex) {
       var w = config.WORLD_WIDTH;
       var h = config.WORLD_HEIGHT;
       var maxBounces = (config.RAY && config.RAY.MAX_BOUNCES) || 6;
       var maxLen = (config.RAY && config.RAY.MAX_LENGTH) || 1800;
-
-      raySegments = [];
-      for (var a = 0; a < apertures.length; a += 1) {
-        apertures[a].energized = false;
-      }
-      for (var n = 0; n < anodes.length; n += 1) {
-        anodes[n].lit = false;
-        anodes[n].hitIntensity = 0;
-      }
-
-      var ox = collimator.x + Math.cos(collimator.angle) * (collimator.radius + 6);
-      var oy = collimator.y + Math.sin(collimator.angle) * (collimator.radius + 6);
-      var dx = Math.cos(collimator.angle);
-      var dy = Math.sin(collimator.angle);
       var intensity = 1;
       var totalLength = 0;
+      var segments = [];
 
       for (var bounce = 0; bounce <= maxBounces; bounce += 1) {
         var bestT = maxLen;
@@ -302,7 +289,6 @@
         var hitX = ox + dx * maxLen;
         var hitY = oy + dy * maxLen;
 
-        // Chamber bounds
         if (dx > 1e-6) {
           var txMax = (w - ox) / dx;
           if (txMax > 0.5 && txMax < bestT) { bestT = txMax; hitX = w; hitY = oy + dy * txMax; hitType = 'wall'; }
@@ -318,7 +304,6 @@
           if (tyMin > 0.5 && tyMin < bestT) { bestT = tyMin; hitX = ox + dx * tyMin; hitY = 0; hitType = 'wall'; }
         }
 
-        // Angled bumper walls
         for (var i = 0; i < bumpers.length; i += 1) {
           var b = bumpers[i];
           var bHit = intersectRaySegment(ox, oy, dx, dy, b.x1, b.y1, b.x2, b.y2);
@@ -332,7 +317,6 @@
           }
         }
 
-        // Glass anodes
         for (var j = 0; j < anodes.length; j += 1) {
           var anode = anodes[j];
           var aHit = intersectRayCircle(ox, oy, dx, dy, anode.x, anode.y, anode.radius);
@@ -347,7 +331,8 @@
         }
 
         var segLen = Math.hypot(hitX - ox, hitY - oy);
-        raySegments.push({
+        var seg = {
+          rayIndex: rayIndex,
           x1: ox,
           y1: oy,
           x2: hitX,
@@ -355,10 +340,11 @@
           length: segLen,
           intensity: intensity,
           reflected: hitType === 'bumper'
-        });
+        };
+        segments.push(seg);
+        raySegments.push(seg);
         totalLength += segLen;
 
-        // Check target apertures along this ray segment
         for (var k = 0; k < apertures.length; k += 1) {
           var ap = apertures[k];
           if (pointToSegmentDist(ap.x, ap.y, ox, oy, hitX, hitY) <= ap.radius * 0.72) {
@@ -371,7 +357,6 @@
           var nx = hitBumper.nx;
           var ny = hitBumper.ny;
           var dot = dx * nx + dy * ny;
-          // Ensure normal faces incoming ray
           if (dot > 0) {
             nx = -nx;
             ny = -ny;
@@ -384,7 +369,7 @@
           dy /= len;
           ox = hitX + dx * 1.5;
           oy = hitY + dy * 1.5;
-          intensity *= 0.86; // Indirect reflection attenuation
+          intensity *= 0.86;
         } else if (hitType === 'anode' && hitAnode) {
           hitAnode.lit = true;
           hitAnode.hitIntensity = Math.max(hitAnode.hitIntensity || 0, intensity);
@@ -394,43 +379,73 @@
         }
       }
 
-      // Maintain smooth path-following particles along the traced ray
-      if (dt > 0 && totalLength > 10) {
+      return { segments: segments, totalLength: totalLength };
+    }
+
+    function traceParticleRays(dt) {
+      var offsets = (config.RAY && config.RAY.PARALLEL_OFFSETS) || [-9, 0, 9];
+      raySegments = [];
+      for (var a = 0; a < apertures.length; a += 1) {
+        apertures[a].energized = false;
+      }
+      for (var n = 0; n < anodes.length; n += 1) {
+        anodes[n].lit = false;
+        anodes[n].hitIntensity = 0;
+      }
+
+      var dx = Math.cos(collimator.angle);
+      var dy = Math.sin(collimator.angle);
+      var perpX = -dy;
+      var perpY = dx;
+      var baseOx = collimator.x + dx * (collimator.radius + 6);
+      var baseOy = collimator.y + dy * (collimator.radius + 6);
+
+      var rayPaths = [];
+      for (var r = 0; r < offsets.length; r += 1) {
+        var off = offsets[r];
+        var ox = baseOx + perpX * off;
+        var oy = baseOy + perpY * off;
+        rayPaths.push(traceSingleRay(ox, oy, dx, dy, r));
+      }
+
+      // Consistent-speed, consistent-direction particles along each parallel ray
+      if (dt > 0) {
         var pSpeed = (config.RAY && config.RAY.PARTICLE_SPEED) || 520;
-        if (rayParticles.length < 48 && Math.random() < 0.85) {
-          rayParticles.push({
-            dist: 0,
-            speed: pSpeed * (0.9 + Math.random() * 0.2),
-            jitter: (Math.random() - 0.5) * 4,
-            phase: Math.random() * Math.PI * 2,
-            x: raySegments[0].x1,
-            y: raySegments[0].y1,
-            alpha: 1
-          });
+        if (rayParticles.length < offsets.length * 24 && Math.random() < 0.9) {
+          for (var rIdx = 0; rIdx < rayPaths.length; rIdx += 1) {
+            if (rayPaths[rIdx].totalLength > 10) {
+              rayParticles.push({
+                rayIndex: rIdx,
+                dist: 0,
+                speed: pSpeed,
+                x: rayPaths[rIdx].segments[0].x1,
+                y: rayPaths[rIdx].segments[0].y1,
+                alpha: 1
+              });
+            }
+          }
         }
 
         for (var pIdx = rayParticles.length - 1; pIdx >= 0; pIdx -= 1) {
           var rp = rayParticles[pIdx];
+          var path = rayPaths[rp.rayIndex];
+          if (!path || path.totalLength <= 10) {
+            rayParticles.splice(pIdx, 1);
+            continue;
+          }
           rp.dist += rp.speed * dt;
-          if (rp.dist >= totalLength) {
+          if (rp.dist >= path.totalLength) {
             rayParticles.splice(pIdx, 1);
             continue;
           }
 
-          // Locate particle on current ray segment
           var remaining = rp.dist;
-          for (var s = 0; s < raySegments.length; s += 1) {
-            var seg = raySegments[s];
-            if (remaining <= seg.length || s === raySegments.length - 1) {
+          for (var s = 0; s < path.segments.length; s += 1) {
+            var seg = path.segments[s];
+            if (remaining <= seg.length || s === path.segments.length - 1) {
               var frac = seg.length > 0 ? Math.min(1, remaining / seg.length) : 0;
-              var segDx = seg.x2 - seg.x1;
-              var segDy = seg.y2 - seg.y1;
-              var segLenInv = seg.length > 1e-6 ? 1 / seg.length : 0;
-              var perpX = -segDy * segLenInv;
-              var perpY = segDx * segLenInv;
-              var wave = Math.sin(rp.dist * 0.04 + rp.phase) * rp.jitter;
-              rp.x = seg.x1 + segDx * frac + perpX * wave;
-              rp.y = seg.y1 + segDy * frac + perpY * wave;
+              rp.x = seg.x1 + (seg.x2 - seg.x1) * frac;
+              rp.y = seg.y1 + (seg.y2 - seg.y1) * frac;
               rp.alpha = seg.intensity;
               break;
             }
