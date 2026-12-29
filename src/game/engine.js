@@ -33,6 +33,7 @@
     var rayParticles = [];
     var pulses = [];
     var activeBumper = null;
+    var selectedBumperIndex = 0;
     var wasPointerDown = false;
     var score = 0;
     var elapsed = 0;
@@ -147,6 +148,15 @@
     function handleKeyPress(code, event) {
       var target = event && event.target;
       var isButton = Boolean(target && target.tagName === 'BUTTON');
+
+      if (code === 'Tab' && state.is(STATES.PLAYING) && bumpers.length > 0) {
+        if (event) {
+          event.preventDefault();
+        }
+        selectedBumperIndex = (selectedBumperIndex + 1) % bumpers.length;
+        audio.playClick();
+        return;
+      }
 
       if (code === 'KeyM') {
         audio.toggleMute();
@@ -590,6 +600,25 @@
       }
       if (input.isDown('KeyE') || input.isDown('BracketRight')) {
         collimator.aperture = Math.min(1, collimator.aperture + dt * 0.9);
+      }
+
+      // Smooth keyboard rotation for collimator (Z/C) and selected bumper wall (J/L)
+      if (input.isDown('KeyZ')) {
+        collimator.angle -= dt * 2.2;
+      }
+      if (input.isDown('KeyC')) {
+        collimator.angle += dt * 2.2;
+      }
+      if (bumpers.length > 0) {
+        var selBumper = bumpers[selectedBumperIndex % bumpers.length];
+        if (selBumper) {
+          if (input.isDown('KeyJ')) {
+            setBumperAngle(selBumper, selBumper.angle - dt * 2.0);
+          }
+          if (input.isDown('KeyL')) {
+            setBumperAngle(selBumper, selBumper.angle + dt * 2.0);
+          }
+        }
       }
 
       collimator.pulse += dt * 4.5;
