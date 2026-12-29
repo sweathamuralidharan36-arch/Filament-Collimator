@@ -32,6 +32,8 @@
     var raySegments = [];
     var rayParticles = [];
     var pulses = [];
+    var activeBumper = null;
+    var wasPointerDown = false;
     var score = 0;
     var elapsed = 0;
     var lastHudSecond = -1;
@@ -467,10 +469,59 @@
       }
     }
 
+    function setBumperAngle(bumper, angle) {
+      var half = bumper.length / 2;
+      var cos = Math.cos(angle);
+      var sin = Math.sin(angle);
+      bumper.angle = angle;
+      bumper.x1 = bumper.cx - cos * half;
+      bumper.y1 = bumper.cy - sin * half;
+      bumper.x2 = bumper.cx + cos * half;
+      bumper.y2 = bumper.cy + sin * half;
+      bumper.nx = -sin;
+      bumper.ny = cos;
+    }
+
+    function updateBumperAdjustment() {
+      var px = input.pointer.x;
+      var py = input.pointer.y;
+      var isDown = input.pointer.isDown;
+
+      for (var i = 0; i < bumpers.length; i += 1) {
+        bumpers[i].hovered = input.pointer.active && pointToSegmentDist(px, py, bumpers[i].x1, bumpers[i].y1, bumpers[i].x2, bumpers[i].y2) <= 22;
+      }
+
+      if (isDown && !wasPointerDown) {
+        for (var j = 0; j < bumpers.length; j += 1) {
+          if (bumpers[j].hovered) {
+            activeBumper = bumpers[j];
+            activeBumper.dragging = true;
+            audio.playClick();
+            break;
+          }
+        }
+      } else if (!isDown && activeBumper) {
+        activeBumper.dragging = false;
+        activeBumper = null;
+      }
+
+      if (activeBumper && isDown) {
+        var dx = px - activeBumper.cx;
+        var dy = py - activeBumper.cy;
+        if (Math.hypot(dx, dy) > 8) {
+          setBumperAngle(activeBumper, Math.atan2(dy, dx));
+        }
+      }
+
+      wasPointerDown = isDown;
+    }
+
     function updateSimulation(dt) {
       var w = config.WORLD_WIDTH;
       var h = config.WORLD_HEIGHT;
       var move = input.getMoveVector();
+
+      updateBumperAdjustment();
 
       // Move tungsten collimator via keyboard
       if (move.active) {
@@ -500,8 +551,8 @@
         resolveCircleCircle(collimator, anodes[ca].x, anodes[ca].y, anodes[ca].radius);
       }
 
-      // Aim collimator toward pointer when active
-      if (input.pointer.active) {
+      // Aim collimator toward pointer when active (unless adjusting a bumper)
+      if (!activeBumper && input.pointer.active) {
         var aimDx = input.pointer.x - collimator.x;
         var aimDy = input.pointer.y - collimator.y;
         if (Math.hypot(aimDx, aimDy) > 6) {

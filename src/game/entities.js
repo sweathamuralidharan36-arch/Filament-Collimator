@@ -26,10 +26,15 @@
       y1: y1,
       x2: x2,
       y2: y2,
+      cx: (x1 + x2) / 2,
+      cy: (y1 + y2) / 2,
+      angle: Math.atan2(dy, dx),
       nx: nx,
       ny: ny,
       length: len,
-      flash: 0
+      flash: 0,
+      hovered: false,
+      dragging: false
     };
   }
 

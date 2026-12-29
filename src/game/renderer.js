@@ -153,13 +153,19 @@
         ctx.rotate(angle);
 
         // Machined tungsten-steel backing bar
-        ctx.fillStyle = '#1b2430';
-        ctx.strokeStyle = '#53687e';
-        ctx.lineWidth = 1.5;
+        ctx.fillStyle = b.dragging ? '#253344' : '#1b2430';
+        ctx.strokeStyle = (b.hovered || b.dragging) ? '#7ce8ff' : '#53687e';
+        ctx.lineWidth = (b.hovered || b.dragging) ? 2 : 1.5;
         ctx.beginPath();
         ctx.roundRect(0, -6, b.length, 12, 4);
         ctx.fill();
         ctx.stroke();
+
+        // Center pivot ring (indicates adjustable rotation)
+        ctx.beginPath();
+        ctx.arc(b.length / 2, 0, 5, 0, Math.PI * 2);
+        ctx.fillStyle = (b.hovered || b.dragging) ? '#ffd27d' : '#3a4a5e';
+        ctx.fill();
 
         // Reflective mirror edge
         ctx.beginPath();
