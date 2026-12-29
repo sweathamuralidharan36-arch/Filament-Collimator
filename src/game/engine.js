@@ -225,6 +225,53 @@
       return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
     }
 
+    function resolveCircleSegment(circle, x1, y1, x2, y2, thickness) {
+      var vx = x2 - x1;
+      var vy = y2 - y1;
+      var lenSq = vx * vx + vy * vy;
+      if (lenSq <= 1e-6) {
+        return;
+      }
+      var t = Math.max(0, Math.min(1, ((circle.x - x1) * vx + (circle.y - y1) * vy) / lenSq));
+      var cx = x1 + t * vx;
+      var cy = y1 + t * vy;
+      var dx = circle.x - cx;
+      var dy = circle.y - cy;
+      var dist = Math.hypot(dx, dy);
+      var minDist = circle.radius + (thickness || 6);
+      if (dist < minDist && dist > 1e-6) {
+        var nx = dx / dist;
+        var ny = dy / dist;
+        var overlap = minDist - dist;
+        circle.x += nx * overlap;
+        circle.y += ny * overlap;
+        var vn = circle.vx * nx + circle.vy * ny;
+        if (vn < 0) {
+          circle.vx -= vn * nx;
+          circle.vy -= vn * ny;
+        }
+      }
+    }
+
+    function resolveCircleCircle(circle, cx, cy, r) {
+      var dx = circle.x - cx;
+      var dy = circle.y - cy;
+      var dist = Math.hypot(dx, dy);
+      var minDist = circle.radius + r + 2;
+      if (dist < minDist && dist > 1e-6) {
+        var nx = dx / dist;
+        var ny = dy / dist;
+        var overlap = minDist - dist;
+        circle.x += nx * overlap;
+        circle.y += ny * overlap;
+        var vn = circle.vx * nx + circle.vy * ny;
+        if (vn < 0) {
+          circle.vx -= vn * nx;
+          circle.vy -= vn * ny;
+        }
+      }
+    }
+
     function traceParticleRays(dt) {
       var w = config.WORLD_WIDTH;
       var h = config.WORLD_HEIGHT;
@@ -237,12 +284,15 @@
       }
       for (var n = 0; n < anodes.length; n += 1) {
         anodes[n].lit = false;
+        anodes[n].hitIntensity = 0;
       }
 
       var ox = collimator.x + Math.cos(collimator.angle) * (collimator.radius + 6);
       var oy = collimator.y + Math.sin(collimator.angle) * (collimator.radius + 6);
       var dx = Math.cos(collimator.angle);
       var dy = Math.sin(collimator.angle);
+      var intensity = 1;
+      var totalLength = 0;
 
       for (var bounce = 0; bounce <= maxBounces; bounce += 1) {
         var bestT = maxLen;
@@ -296,7 +346,17 @@
           }
         }
 
-        raySegments.push({ x1: ox, y1: oy, x2: hitX, y2: hitY });
+        var segLen = Math.hypot(hitX - ox, hitY - oy);
+        raySegments.push({
+          x1: ox,
+          y1: oy,
+          x2: hitX,
+          y2: hitY,
+          length: segLen,
+          intensity: intensity,
+          reflected: hitType === 'bumper'
+        });
+        totalLength += segLen;
 
         // Check target apertures along this ray segment
         for (var k = 0; k < apertures.length; k += 1) {
@@ -306,38 +366,76 @@
           }
         }
 
-        // Spawn streaming ray particles
-        if (dt > 0 && rayParticles.length < 180) {
-          var pSpeed = (config.RAY && config.RAY.PARTICLE_SPEED) || 520;
-          var pLife = Math.min((config.RAY && config.RAY.PARTICLE_LIFE) || 0.45, bestT / pSpeed);
-          if (pLife > 0.04 && Math.random() < 0.75) {
-            var spawnOffset = Math.random() * Math.min(40, bestT * 0.25);
-            rayParticles.push(Game.entities.createRayParticle(
-              ox + dx * spawnOffset,
-              oy + dy * spawnOffset,
-              dx * pSpeed,
-              dy * pSpeed,
-              pLife,
-              '#9ef0ff'
-            ));
-          }
-        }
-
         if (hitType === 'bumper' && hitBumper) {
-          hitBumper.flash = 1;
-          var dot = dx * hitBumper.nx + dy * hitBumper.ny;
-          dx = dx - 2 * dot * hitBumper.nx;
-          dy = dy - 2 * dot * hitBumper.ny;
+          hitBumper.flash = Math.max(hitBumper.flash, intensity);
+          var nx = hitBumper.nx;
+          var ny = hitBumper.ny;
+          var dot = dx * nx + dy * ny;
+          // Ensure normal faces incoming ray
+          if (dot > 0) {
+            nx = -nx;
+            ny = -ny;
+            dot = -dot;
+          }
+          dx = dx - 2 * dot * nx;
+          dy = dy - 2 * dot * ny;
           var len = Math.hypot(dx, dy) || 1;
           dx /= len;
           dy /= len;
           ox = hitX + dx * 1.5;
           oy = hitY + dy * 1.5;
+          intensity *= 0.86; // Indirect reflection attenuation
         } else if (hitType === 'anode' && hitAnode) {
           hitAnode.lit = true;
+          hitAnode.hitIntensity = Math.max(hitAnode.hitIntensity || 0, intensity);
           break;
         } else {
           break;
+        }
+      }
+
+      // Maintain smooth path-following particles along the traced ray
+      if (dt > 0 && totalLength > 10) {
+        var pSpeed = (config.RAY && config.RAY.PARTICLE_SPEED) || 520;
+        if (rayParticles.length < 48 && Math.random() < 0.85) {
+          rayParticles.push({
+            dist: 0,
+            speed: pSpeed * (0.9 + Math.random() * 0.2),
+            jitter: (Math.random() - 0.5) * 4,
+            phase: Math.random() * Math.PI * 2,
+            x: raySegments[0].x1,
+            y: raySegments[0].y1,
+            alpha: 1
+          });
+        }
+
+        for (var pIdx = rayParticles.length - 1; pIdx >= 0; pIdx -= 1) {
+          var rp = rayParticles[pIdx];
+          rp.dist += rp.speed * dt;
+          if (rp.dist >= totalLength) {
+            rayParticles.splice(pIdx, 1);
+            continue;
+          }
+
+          // Locate particle on current ray segment
+          var remaining = rp.dist;
+          for (var s = 0; s < raySegments.length; s += 1) {
+            var seg = raySegments[s];
+            if (remaining <= seg.length || s === raySegments.length - 1) {
+              var frac = seg.length > 0 ? Math.min(1, remaining / seg.length) : 0;
+              var segDx = seg.x2 - seg.x1;
+              var segDy = seg.y2 - seg.y1;
+              var segLenInv = seg.length > 1e-6 ? 1 / seg.length : 0;
+              var perpX = -segDy * segLenInv;
+              var perpY = segDx * segLenInv;
+              var wave = Math.sin(rp.dist * 0.04 + rp.phase) * rp.jitter;
+              rp.x = seg.x1 + segDx * frac + perpX * wave;
+              rp.y = seg.y1 + segDy * frac + perpY * wave;
+              rp.alpha = seg.intensity;
+              break;
+            }
+            remaining -= seg.length;
+          }
         }
       }
     }
@@ -366,6 +464,14 @@
       var pad = collimator.radius + 10;
       collimator.x = Math.max(pad, Math.min(w - pad, collimator.x));
       collimator.y = Math.max(pad, Math.min(h - pad, collimator.y));
+
+      // Resolve physical collisions against angled bumper walls & glass anodes
+      for (var cb = 0; cb < bumpers.length; cb += 1) {
+        resolveCircleSegment(collimator, bumpers[cb].x1, bumpers[cb].y1, bumpers[cb].x2, bumpers[cb].y2, 7);
+      }
+      for (var ca = 0; ca < anodes.length; ca += 1) {
+        resolveCircleCircle(collimator, anodes[ca].x, anodes[ca].y, anodes[ca].radius);
+      }
 
       // Aim collimator toward pointer when active
       if (input.pointer.active) {
@@ -401,7 +507,8 @@
       for (var n = 0; n < anodes.length; n += 1) {
         var anode = anodes[n];
         if (anode.lit) {
-          anode.charge = Math.min(1, anode.charge + dt * 1.4);
+          var chargeRate = 1.4 * Math.max(0.45, anode.hitIntensity || 1);
+          anode.charge = Math.min(1, anode.charge + dt * chargeRate);
           if (anode.charge >= 1 && !anode.scored) {
             anode.scored = true;
             score += level.scoreValue;
@@ -410,17 +517,6 @@
           }
         } else {
           anode.charge = Math.max(0, anode.charge - dt * 0.5);
-        }
-      }
-
-      // Update streaming ray particles
-      for (var pIdx = rayParticles.length - 1; pIdx >= 0; pIdx -= 1) {
-        var rp = rayParticles[pIdx];
-        rp.x += rp.vx * dt;
-        rp.y += rp.vy * dt;
-        rp.life -= dt;
-        if (rp.life <= 0) {
-          rayParticles.splice(pIdx, 1);
         }
       }
 
@@ -444,16 +540,7 @@
         elapsed += dt * 0.6;
         collimator.pulse += dt * 2.4;
         collimator.angle = Math.sin(elapsed * 0.7) * 0.25;
-        traceParticleRays(dt * 0.5);
-        for (var pIdx = rayParticles.length - 1; pIdx >= 0; pIdx -= 1) {
-          var rp = rayParticles[pIdx];
-          rp.x += rp.vx * dt * 0.5;
-          rp.y += rp.vy * dt * 0.5;
-          rp.life -= dt * 0.5;
-          if (rp.life <= 0) {
-            rayParticles.splice(pIdx, 1);
-          }
-        }
+        traceParticleRays(dt * 0.65);
       }
     }
 

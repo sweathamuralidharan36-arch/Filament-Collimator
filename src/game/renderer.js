@@ -285,35 +285,46 @@
       ctx.save();
       ctx.lineCap = 'round';
 
-      // Outer cyan bloom pass
-      ctx.beginPath();
+      // Draw each ray segment attenuated by its bounce intensity
       for (var i = 0; i < raySegments.length; i += 1) {
         var seg = raySegments[i];
+        var intensity = typeof seg.intensity === 'number' ? seg.intensity : 1;
+
+        ctx.beginPath();
         ctx.moveTo(seg.x1, seg.y1);
         ctx.lineTo(seg.x2, seg.y2);
+
+        // Outer cyan bloom
+        ctx.strokeStyle = 'rgba(77, 212, 247, ' + (0.24 * intensity).toFixed(3) + ')';
+        ctx.lineWidth = 12 * (0.55 + 0.45 * intensity);
+        ctx.stroke();
+
+        // Mid plasma
+        ctx.strokeStyle = 'rgba(124, 232, 255, ' + (0.68 * intensity).toFixed(3) + ')';
+        ctx.lineWidth = 4.5 * (0.6 + 0.4 * intensity);
+        ctx.stroke();
+
+        // Bright white-cyan core
+        ctx.strokeStyle = 'rgba(232, 251, 255, ' + (0.95 * intensity).toFixed(3) + ')';
+        ctx.lineWidth = 1.6 * (0.7 + 0.3 * intensity);
+        ctx.stroke();
+
+        // Subtle reflection flare at bumper bounce points
+        if (seg.reflected) {
+          ctx.beginPath();
+          ctx.arc(seg.x2, seg.y2, 5.5 * intensity, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(232, 251, 255, ' + (0.75 * intensity).toFixed(3) + ')';
+          ctx.fill();
+        }
       }
-      ctx.strokeStyle = 'rgba(77, 212, 247, 0.24)';
-      ctx.lineWidth = 12;
-      ctx.stroke();
 
-      // Mid plasma pass
-      ctx.strokeStyle = 'rgba(124, 232, 255, 0.65)';
-      ctx.lineWidth = 4.5;
-      ctx.stroke();
-
-      // Bright white-cyan core pass
-      ctx.strokeStyle = '#e8fbff';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      // Streaming glowing particles
+      // Smooth path-following particles
       for (var j = 0; j < rayParticles.length; j += 1) {
         var p = rayParticles[j];
-        var alpha = Math.max(0, p.life / p.maxLife);
-        ctx.globalAlpha = alpha;
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha || 1));
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
+        ctx.arc(p.x, p.y, 2.7, 0, Math.PI * 2);
+        ctx.fillStyle = '#d6f8ff';
         ctx.fill();
       }
 
